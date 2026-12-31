@@ -1,12 +1,12 @@
 # Lượt tải SideView
 
-Cập nhật ngày 31/12/2026. Bản mới nhất: v0.2.24.
+Cập nhật ngày 01/01/2027. Bản mới nhất: v0.2.24.
 
 | | Tổng | Hôm nay | 7 ngày qua | 7 ngày trước đó |
 |---|--:|--:|--:|--:|
-| Bản Windows | **4** | 4 | 4 | chưa đủ ngày |
-| Bản Android | **4** | 4 | 4 | chưa đủ ngày |
-| SideView hỏi bản mới | **4** | 4 | 4 | chưa đủ ngày |
+| Bản Windows | **4** | 0 | 4 | chưa đủ ngày |
+| Bản Android | **4** | 0 | 4 | chưa đủ ngày |
+| SideView hỏi bản mới | **4** | 0 | 4 | chưa đủ ngày |
 
 ![Biểu đồ lượt tải mỗi ngày](bieu-do.svg)
 
@@ -14,6 +14,7 @@ Cập nhật ngày 31/12/2026. Bản mới nhất: v0.2.24.
 
 | Ngày | Windows | Android |
 |---|--:|--:|
+| 01/01 | 0 | 0 |
 | 31/12 | 4 | 4 |
 
 ## Theo từng phiên bản

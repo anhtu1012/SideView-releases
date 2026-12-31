@@ -12,30 +12,30 @@
 
 
 
-<text x="181.2" y="316" fill="#9c9c9c" text-anchor="middle">06/12</text>
+<text x="181.2" y="316" fill="#9c9c9c" text-anchor="middle">07/12</text>
 
 
 
 
-<text x="329.2" y="316" fill="#9c9c9c" text-anchor="middle">11/12</text>
+<text x="329.2" y="316" fill="#9c9c9c" text-anchor="middle">12/12</text>
 
 
 
 
-<text x="477.2" y="316" fill="#9c9c9c" text-anchor="middle">16/12</text>
+<text x="477.2" y="316" fill="#9c9c9c" text-anchor="middle">17/12</text>
 
 
 
 
-<text x="625.2" y="316" fill="#9c9c9c" text-anchor="middle">21/12</text>
+<text x="625.2" y="316" fill="#9c9c9c" text-anchor="middle">22/12</text>
 
 
 
 
-<text x="773.2" y="316" fill="#9c9c9c" text-anchor="middle">26/12</text>
+<text x="773.2" y="316" fill="#9c9c9c" text-anchor="middle">27/12</text>
 
 
 
-
-<path fill="#338ced" d="M910.2 292V76.0q0-4 4-4h2q4 0 4 4V292z"><title>31/12, Windows: 4</title></path><path fill="#e76624" d="M922.2 292V76.0q0-4 4-4h2q4 0 4 4V292z"><title>31/12, Android: 4</title></path><text x="921.2" y="316" fill="#9c9c9c" text-anchor="middle">31/12</text>
+<path fill="#338ced" d="M880.6 292V76.0q0-4 4-4h2q4 0 4 4V292z"><title>31/12, Windows: 4</title></path><path fill="#e76624" d="M892.6 292V76.0q0-4 4-4h2q4 0 4 4V292z"><title>31/12, Android: 4</title></path>
+<text x="921.2" y="316" fill="#9c9c9c" text-anchor="middle">01/01</text>
 </svg>

@@ -56,6 +56,7 @@ header { position: sticky; top: 0; z-index: 2; background: rgb(5 8 15 / 0.82); b
 .top nav { display: flex; gap: 1.75rem; }
 .top nav a, .language { color: var(--body); text-decoration: none; padding-block: 0.625rem; }
 .top nav a:hover, .language:hover { color: var(--ink); text-decoration: underline; }
+.language, .get { white-space: nowrap; }
 .get { padding: 0.5rem 1.125rem; border-radius: 12px; background: var(--button); color: var(--on-button); font-weight: 700; text-decoration: none; }
 .get:hover { color: var(--on-button); box-shadow: 0 0 28px -4px rgb(47 149 255 / 0.8); }
 
@@ -258,7 +259,9 @@ footer a { color: var(--body); }
 }
 
 @media (max-width: 40rem) {
-  .top { gap: 1.125rem; }
+  .top { gap: 0.875rem; }
+  .language, .get { font-size: 0.9375rem; }
+  .get { padding-inline: 0.875rem; }
   .lead { font-size: 1.0625rem; }
   /* No room beside the name: a tag on the button's edge. */
   .download-mine { top: -0.6875rem; right: 1rem; padding: 0.0625rem 0.625rem; border-radius: 1rem; background: var(--ink); color: var(--on-button); }
@@ -269,6 +272,11 @@ footer a { color: var(--body); }
   .tag { margin-top: 0.5rem; font-size: 0.875rem; }
   .modes { display: grid; }
   .try { padding: 1.75rem 1.25rem; }
+}
+
+/* The logo alone, when its name would push the buttons out. */
+@media (max-width: 22.75rem) {
+  .brand { gap: 0; font-size: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

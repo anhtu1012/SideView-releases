@@ -30,3 +30,6 @@ khai, nên không đặt khóa, mật khẩu hay mã bí mật nào ở đây.
   [`scripts/prerender.js`](scripts/prerender.js).
 - **Gọi máy chủ khác** (ví dụ để kiểm tra mã kích hoạt): thêm địa chỉ vào `connect-src` trong
   [`vite.config.ts`](vite.config.ts), nếu không trình duyệt sẽ chặn.
+- **Lượt tải:** mỗi tối GitHub tự ghi số lượt tải vào nhánh
+  [`thong-ke`](https://github.com/anhtu1012/SideView-releases/tree/thong-ke), có biểu đồ và file CSV. Muốn
+  cập nhật ngay thì vào **Actions**, chọn **Downloads report**, rồi bấm **Run workflow**.

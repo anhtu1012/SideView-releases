@@ -5,42 +5,134 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#05080f">
 <meta name="robots" content="noindex">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
-  :root { color-scheme: dark; font: 17px/1.45 -apple-system, system-ui, sans-serif; }
+  :root {
+    color-scheme: dark;
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    --bg: #05080f;
+    --card: #0e1624;
+    --card-high: #162236;
+    --line: #22324d;
+    --ink: #f5f9ff;
+    --muted: #a3b4cc;
+    --blue: #2f95ff;
+    --cyan: #6ccbff;
+    --on-blue: #00132b;
+  }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: #000; color: #f2f2f2; overflow: hidden;
-    overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  button, select { font: inherit; color: inherit; background: #2b2d31; border: 0; border-radius: 12px;
-    padding: 12px 16px; min-height: 48px; }
-  button:active { background: #44474d; }
-  button[aria-pressed=true] { background: #f2f2f2; color: #111; }
-  #start, #sharing { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px;
-    padding: 24px; text-align: center; background: #0d0e10; }
-  h1 { margin: 0; font-size: 28px; } #start p, #sharing p { margin: 0; max-width: 34ch; color: #b9bcc2; }
-  #connect { background: #f2f2f2; color: #111; font-weight: 600; min-width: 200px; }
-  #tip { font-size: 15px; }
-  #stage { position: fixed; inset: 0; touch-action: none; }
+  html, body {
+    margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
+    overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
+  button, select {
+    font: inherit; color: inherit; background: var(--card-high); border: 1px solid var(--line);
+    border-radius: 14px; padding: 12px 18px; min-height: 48px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  button:active { opacity: .82; transform: scale(.98); }
+  button[aria-pressed=true] { background: var(--blue); color: var(--on-blue); border-color: var(--blue); font-weight: 600; }
+
+  #start, #sharing {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right))
+      calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
+    background:
+      radial-gradient(120% 55% at 50% -8%, rgba(47, 149, 255, .28) 0%, rgba(108, 203, 255, .10) 42%, transparent 72%),
+      var(--bg);
+    overflow-y: auto;
+  }
+  .panel {
+    width: min(100%, 400px); background: var(--card); border: 1px solid var(--line);
+    border-radius: 22px; padding: 22px 20px; display: flex; flex-direction: column; gap: 14px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .45);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand img { width: 42px; height: 42px; border-radius: 11px; flex: none; }
+  .brand h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+  .brand .sub { font-size: 13px; color: var(--cyan); }
+  #start p, #sharing p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
+  #state { color: var(--ink); font-size: 15px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2px; }
+  .actions button { flex: 1 1 150px; }
+  #connect {
+    background: var(--blue); color: var(--on-blue); border-color: var(--blue);
+    font-weight: 700; box-shadow: 0 6px 20px rgba(47, 149, 255, .28);
+  }
+  #scan {
+    background: var(--card-high); color: var(--ink); border-color: rgba(108, 203, 255, .45); font-weight: 600;
+  }
+  #scan svg { width: 20px; height: 20px; flex: none; stroke: var(--cyan); }
+  #tip {
+    font-size: 13px; color: var(--muted); background: rgba(108, 203, 255, .07);
+    border: 1px solid rgba(108, 203, 255, .18); border-radius: 12px; padding: 10px 12px;
+  }
+  @media (max-height: 500px) {
+    #start { padding: 12px 20px; }
+    .panel { width: min(100%, 560px); padding: 14px 18px; gap: 10px; }
+    .brand img { width: 34px; height: 34px; }
+    .brand h1 { font-size: 19px; }
+    button { min-height: 44px; padding: 10px 14px; }
+  }
+
+  #scanner {
+    position: fixed; inset: 0; z-index: 30; background: #000;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: calc(18px + env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom));
+  }
+  #cam { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .scan-top, .scan-bottom { position: relative; z-index: 2; text-align: center; }
+  .scan-top {
+    background: rgba(5, 8, 15, .72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, .14); border-radius: 14px; padding: 10px 16px; max-width: 90vw;
+  }
+  #scanState { margin: 0; font-size: 15px; color: var(--ink); }
+  .viewfinder {
+    position: relative; z-index: 2; width: min(68vw, 60vh, 270px); aspect-ratio: 1;
+    border-radius: 22px; box-shadow: 0 0 0 9999px rgba(5, 8, 15, .58);
+    border: 2px solid rgba(108, 203, 255, .85); overflow: hidden; pointer-events: none;
+  }
+  .viewfinder::after {
+    content: ""; position: absolute; left: 8%; right: 8%; height: 2px; top: 10%;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    box-shadow: 0 0 12px var(--cyan); animation: sweep 2.2s ease-in-out infinite;
+  }
+  @keyframes sweep { 0%, 100% { top: 10%; } 50% { top: 88%; } }
+  #closeScan {
+    min-width: 140px; background: rgba(14, 22, 36, .88); border-color: rgba(255, 255, 255, .2);
+  }
+
+  #stage { position: fixed; inset: 0; touch-action: none; background: #000; }
   #picture { width: 100%; height: 100%; object-fit: contain; display: block; }
   #pointer { position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: 0 0; }
-  #open { position: fixed; right: calc(8px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top));
-    width: 48px; padding: 0; opacity: .55; }
-  #menu { position: fixed; inset: auto 0 0 0; padding: 14px calc(14px + env(safe-area-inset-right))
-    calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left)); background: #17181b;
-    border-radius: 18px 18px 0 0; display: flex; flex-wrap: wrap; gap: 8px; max-height: 80%; overflow: auto; }
+  #open {
+    position: fixed; right: calc(8px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top));
+    width: 48px; padding: 0; opacity: .6; background: rgba(14, 22, 36, .85);
+  }
+  #menu {
+    position: fixed; inset: auto 0 0 0; padding: 14px calc(14px + env(safe-area-inset-right))
+      calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+    background: rgba(11, 18, 32, .94); border-top: 1px solid var(--line);
+    border-radius: 18px 18px 0 0; display: flex; flex-wrap: wrap; gap: 8px; max-height: 80%; overflow: auto;
+  }
   #menu label { display: flex; align-items: center; gap: 8px; }
   #typing { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; font-size: 16px; }
-  #note { position: fixed; left: 50%; transform: translateX(-50%); top: calc(12px + env(safe-area-inset-top));
-    background: #2b2d31; padding: 10px 16px; border-radius: 12px; max-width: 80vw; }
+  #note {
+    position: fixed; left: 50%; transform: translateX(-50%); top: calc(12px + env(safe-area-inset-top));
+    background: var(--card-high); border: 1px solid var(--line); padding: 10px 16px; border-radius: 12px;
+    max-width: 84vw; z-index: 40; text-align: center;
+  }
   [hidden] { display: none !important; }
 </style>
 <div id="stage"><video id="picture" playsinline autoplay muted></video><canvas id="pointer"></canvas></div>
+<audio id="audio" playsinline></audio>
 <button id="open" aria-label="Menu" hidden>☰</button>
 <textarea id="typing" aria-label="Gõ lên máy tính" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
 <div id="menu" role="dialog" aria-label="Menu" hidden>
+  <button id="touchMode" aria-pressed="false">Chế độ chuột</button>
   <button id="keyboard">Bàn phím</button>
   <button id="paste">Dán vào máy tính</button>
   <button id="copy" hidden>Chép từ máy tính</button>
@@ -50,10 +142,40 @@
   <label id="scaleLabel" hidden>Cỡ chữ <select id="scale"></select></label>
   <button id="leave">Ngắt kết nối</button>
 </div>
-<div id="start"><h1>SideView</h1><p id="state" role="status">Quét mã QR trên máy tính để kết nối.</p>
-  <button id="connect" hidden>Kết nối</button><p id="tip" hidden></p></div>
-<div id="sharing" hidden><h1>Đang chia sẻ màn hình</h1><p>Màn hình này đang hiện trên máy tính.</p>
-  <button id="unshare">Dừng chia sẻ</button></div>
+<div id="start">
+  <div class="panel">
+    <div class="brand">
+      <img src="icon.png" alt="">
+      <div><h1>SideView</h1><div class="sub">Màn hình phụ qua trình duyệt</div></div>
+    </div>
+    <p id="state" role="status">Quét mã QR trên máy tính để kết nối.</p>
+    <div class="actions">
+      <button id="connect" hidden>Kết nối</button>
+      <button id="scan" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/>
+          <rect x="7" y="7" width="4" height="4" rx=".5"/><rect x="13" y="7" width="4" height="4" rx=".5"/>
+          <rect x="7" y="13" width="4" height="4" rx=".5"/><path d="M13 13h2v2h-2zM17 17h-2"/>
+        </svg>
+        <span id="scanLabel">Quét mã QR</span>
+      </button>
+    </div>
+    <p id="tip" hidden></p>
+  </div>
+</div>
+<div id="scanner" role="dialog" aria-label="Quét mã QR" hidden>
+  <video id="cam" playsinline autoplay muted></video>
+  <div class="scan-top"><p id="scanState">Đưa mã QR trên máy tính vào khung</p></div>
+  <div class="viewfinder"></div>
+  <div class="scan-bottom"><button id="closeScan" type="button">Đóng</button></div>
+</div>
+<div id="sharing" hidden>
+  <div class="panel">
+    <div class="brand"><img src="icon.png" alt=""><div><h1>Đang chia sẻ màn hình</h1></div></div>
+    <p>Màn hình này đang hiện trên máy tính.</p>
+    <button id="unshare">Dừng chia sẻ</button>
+  </div>
+</div>
 <div id="note" role="status" hidden></div>
 <script src="app.js"></script>
 </html>

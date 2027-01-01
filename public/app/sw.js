@@ -1,5 +1,5 @@
 // Keeps a copy of the page, so the icon on the Home Screen also opens without the Internet.
-const FILES = ['./', 'app.js', 'icon.png'];
+const FILES = ['./', 'app.js', 'jsqr.js', 'icon.png'];
 const copy = () => caches.open('sideview');
 addEventListener('install', e => { skipWaiting(); e.waitUntil(copy().then(c => c.addAll(FILES))); });
 addEventListener('activate', e => e.waitUntil(clients.claim()));

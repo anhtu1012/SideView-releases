@@ -28,6 +28,9 @@ khai, nên không đặt khóa, mật khẩu hay mã bí mật nào ở đây.
 - **Thêm trang:** tạo `<tên>/index.html` như [`en/index.html`](en/index.html) và phần nội dung trong
   `src/pages`, rồi thêm file vào `input` trong [`vite.config.ts`](vite.config.ts) và danh sách trong
   [`scripts/prerender.js`](scripts/prerender.js).
+- **Trang kết nối** [`public/app`](public/app) là trang điện thoại mở khi quét mã QR trong SideView trên máy
+  tính. Không sửa ở đây: bản gốc nằm trong mã nguồn SideView (`web/page`), chép đè cả thư mục. Đừng đổi
+  đường dẫn `/app/`, vì mã QR và biểu tượng khách đã lưu đều trỏ tới đó.
 - **Gọi máy chủ khác** (ví dụ để kiểm tra mã kích hoạt): thêm địa chỉ vào `connect-src` trong
   [`vite.config.ts`](vite.config.ts), nếu không trình duyệt sẽ chặn.
 - **Lượt tải:** mỗi tối GitHub tự ghi số lượt tải vào nhánh

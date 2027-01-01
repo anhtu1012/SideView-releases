@@ -1,0 +1,537 @@
+'use strict';
+// SideView client for a browser: PROTOCOL.md over a WebRTC data channel, video over RTP.
+
+const $ = id => document.getElementById(id);
+const CONTROL = 0, AUDIO = 2, CURSOR = 3, INPUT = 4, PRIVATE = 0xff;
+const M = {
+  DEVICE_INFO: 0x10, CONFIG_REQ: 0x11, CONFIG: 0x12, PING: 0x13, PONG: 0x14, STATS: 0x15, NOTICE: 0x17,
+  CLIPBOARD: 0x18, BYE: 0x19, DISPLAY_SCALE: 0x1a, DISPLAYS: 0x1b, SCREEN_REQ: 0x1c, SCREEN_CONFIG: 0x1d, SCREEN_RATE: 0x1e,
+  CURSOR_POS: 0x30, CURSOR_SHAPE: 0x31, AUDIO_CONFIG: 0x40, AUDIO_DATA: 0x41,
+  TOUCH: 0x50, PEN: 0x51, KEY: 0x52, TEXT: 0x53, SCROLL: 0x54, MOUSE: 0x55,
+};
+const FLAGS = { AUDIO: 1 << 1, CURSOR: 1 << 2, MIRROR: 1 << 3 };
+const utf8 = new TextEncoder(), fromUtf8 = new TextDecoder();
+const android = /Android/.test(navigator.userAgent), iphone = /iPhone/.test(navigator.userAgent);
+const isTablet = () => Math.min(screen.width, screen.height) >= 600;
+const device = () => android ? (isTablet() ? 'Máy tính bảng Android' : 'Điện thoại Android')
+  : iphone ? 'iPhone' : navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent) ? 'iPad' : 'Trình duyệt';
+const asApp = () => !!navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+
+// ---- messages
+
+/** Little-endian fields: u8(1).u16(2).str('x') */
+class Body {
+  bytes = [];
+  put(n, set, v) { const b = new ArrayBuffer(n); new DataView(b)[set](0, v, true); this.bytes.push(...new Uint8Array(b)); return this; }
+  u8(v) { return this.put(1, 'setUint8', v); }
+  u16(v) { return this.put(2, 'setUint16', v); }
+  i16(v) { return this.put(2, 'setInt16', v); }
+  u32(v) { return this.put(4, 'setUint32', v); }
+  u64(v) { return this.put(8, 'setBigUint64', BigInt(Math.round(v))); }
+  f32(v) { return this.put(4, 'setFloat32', v); }
+  raw(b) { for (const v of b) this.bytes.push(v); return this; }
+  str(s) { const b = utf8.encode(s); return this.u16(b.length).raw(b); }
+}
+class Fields {
+  at = 0;
+  constructor(view) { this.v = view; }
+  get(n, name) { const v = this.v[name](this.at, true); this.at += n; return v; }
+  u8() { return this.get(1, 'getUint8'); } u16() { return this.get(2, 'getUint16'); }
+  i16() { return this.get(2, 'getInt16'); } u32() { return this.get(4, 'getUint32'); }
+  u64() { return this.get(8, 'getBigUint64'); }
+  bytes(n) { const b = new Uint8Array(this.v.buffer, this.v.byteOffset + this.at, n); this.at += n; return b; }
+  str() { return fromUtf8.decode(this.bytes(this.u16())); }
+  rest() { return this.bytes(this.v.byteLength - this.at); }
+}
+const body = () => new Body();
+
+// ---- connection
+
+let pc, messages, link, ended = true, connected = false, config = null, retry = 0;
+let wanted = { chosen: 0, display: '' }, report = {};
+
+function send(channel, type, b = body()) {
+  if (messages?.readyState === 'open') messages.send(new Uint8Array([channel, type, ...b.bytes]));
+}
+const say = o => messages?.readyState === 'open' && messages.send(JSON.stringify(o));
+
+function readLink() {
+  // addresses~port~user~password~fingerprint~key, kept so that the icon on the Home Screen works too.
+  const own = location.hash.slice(1), kept = localStorage.getItem('link') || '';
+  const [hosts, port, ufrag, pwd, fingerprint, token] = (own || kept).split('~');
+  if (!token) return null;
+  // An icon keeps the addresses of its first day; the same computer may have told newer ones since.
+  const newer = kept.endsWith('~' + token) ? kept.split('~')[0].split(',') : [];
+  const all = [...new Set([...newer, ...hosts.split(',')])].slice(0, 10);
+  localStorage.setItem('link', [all, port, ufrag, pwd, fingerprint, token].join('~'));
+  return { hosts: all, port, ufrag, pwd, fingerprint: fingerprint.match(/../g).join(':').toUpperCase(), token };
+}
+
+/** Tells this browser from others, so that the computer can give it its session back. */
+function browserId() {
+  let id = localStorage.getItem('id');
+  if (!id) localStorage.setItem('id', id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16)).join(''));
+  return id;
+}
+
+/** What the computer would answer. Everything in it is known from the link, so nobody is asked. */
+const answerOf = l => ['v=0', 'o=- 1 1 IN IP4 0.0.0.0', 's=-', 't=0 0', 'a=ice-lite', 'a=group:BUNDLE 0',
+  'm=application 9 UDP/DTLS/SCTP webrtc-datachannel', 'c=IN IP4 0.0.0.0', 'a=mid:0', `a=ice-ufrag:${l.ufrag}`,
+  `a=ice-pwd:${l.pwd}`, `a=fingerprint:sha-256 ${l.fingerprint}`, 'a=setup:passive', 'a=sctp-port:5000',
+  'a=max-message-size:262144',
+  ...l.hosts.map((h, i) => `a=candidate:${i + 1} 1 udp ${2130706431 - i * 256} ${h} ${l.port} typ host`),
+  'a=end-of-candidates', ''].join('\r\n');
+
+async function connect() {
+  ended = false;
+  status('Đang kết nối…');
+  pc?.close();
+  const own = pc = new RTCPeerConnection();
+  answered = Promise.resolve();
+  messages = pc.createDataChannel('messages');
+  const sound = pc.createDataChannel('sound', { ordered: false, maxRetransmits: 0 });
+  messages.binaryType = sound.binaryType = 'arraybuffer';
+  messages.onmessage = sound.onmessage = e => received(e.data);
+  messages.onopen = () => {
+    opened = true;
+    say({ token: link.token, id: browserId(), name: device() });
+    pc.addTransceiver('video', { direction: 'recvonly' });
+    negotiate(true);
+  };
+  let opened = false;
+  const lost = () => { if (own === pc && !ended) again(); };
+  messages.onclose = lost;
+  pc.onconnectionstatechange = () => own.connectionState === 'failed' && lost();
+  pc.ontrack = e => {
+    // As little delay as the browser can do; it grows by itself on a bad network.
+    if ('jitterBufferTarget' in e.receiver) e.receiver.jitterBufferTarget = 0;
+    if ('playoutDelayHint' in e.receiver) e.receiver.playoutDelayHint = 0;
+    $('picture').srcObject = new MediaStream([e.track]);
+    $('picture').play().catch(() => {});
+  };
+  await pc.setLocalDescription();
+  await pc.setRemoteDescription({ type: 'answer', sdp: answerOf(link) });
+  setTimeout(() => opened || lost(), 8000);
+}
+
+function again() {
+  connected = false; config = null;
+  const old = pc; pc = null; old?.close(); forgetSharing();
+  status(retry < 2 ? 'Mất kết nối, đang thử lại…' : 'Chưa thấy máy tính. Hãy kiểm tra SideView đang mở trên máy tính và '
+    + 'hai máy dùng cùng mạng Wi-Fi. Nếu vẫn không được, hãy quét lại mã QR.');
+  setTimeout(() => !ended && connect().catch(fail), Math.min(4000, 500 * 2 ** retry++));
+}
+
+let answered, onAnswer;
+/** Tells the computer about added or removed video, one change at a time. */
+function negotiate(first) {
+  const own = pc;
+  return answered = answered.then(async () => {
+    if (own !== pc) return;
+    await own.setLocalDescription(await own.createOffer());
+    const answer = new Promise(done => onAnswer = done);
+    say({ offer: own.localDescription.sdp, first });
+    await own.setRemoteDescription({ type: 'answer', sdp: await answer });
+  }).catch(e => own === pc && fail(e));
+}
+
+function fail(e) { report.error = String(e); say({ report }); status('Lỗi: ' + e.message); }
+
+function leave() {
+  send(CONTROL, M.BYE, body().u8(0));
+  stop('Đã ngắt kết nối.');
+}
+function stop(why) {
+  ended = true; connected = false; config = null; retry = 0;
+  const old = pc; pc = null; forgetSharing();
+  setTimeout(() => old?.close(), 200);
+  status(why);
+}
+
+function status(text) {
+  $('state').textContent = text;
+  $('start').hidden = connected; $('open').hidden = !connected;
+  $('connect').hidden = !ended || !link;
+  if (!connected) $('menu').hidden = true;
+  $('tip').hidden = !iphone || asApp() || !ended || !link;
+  $('tip').textContent = 'Muốn hình phủ kín màn hình: bấm nút Chia sẻ của Safari, chọn “Thêm vào MH chính”, rồi mở SideView từ biểu tượng đó.';
+}
+let noteTimer;
+function note(text) {
+  $('note').textContent = text; $('note').hidden = false;
+  clearTimeout(noteTimer); noteTimer = setTimeout(() => $('note').hidden = true, 4000);
+}
+
+// ---- what the computer says
+
+let heardAt = 0;
+function received(data) {
+  heardAt = performance.now();
+  if (typeof data === 'string') {
+    const m = JSON.parse(data);
+    if (m.answer) onAnswer(m.answer);
+    if (m.host) introduce();
+    if (m.hosts) {
+      const [, , ...rest] = localStorage.getItem('link').split('~');
+      localStorage.setItem('link', [m.hosts, m.port, ...rest].join('~')); link = readLink();
+    }
+    if (m.wrong) stop('Mã này không còn dùng được. Hãy quét lại mã QR trên máy tính.');
+    if (m.replaced) stop('SideView đang mở ở một thẻ khác.');
+    if (m.closed && !ended) again();
+    return;
+  }
+  const v = new DataView(data), type = v.getUint8(1), f = new Fields(new DataView(data, 2));
+  (handlers[type] || (() => {}))(f);
+}
+
+/** A phone stays in landscape: the virtual display of the computer has these sizes. */
+function streamSize() {
+  const long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height);
+  return long > 2 * short ? [2340, 1080] : [1920, 1080];
+}
+const canShare = () => !!navigator.mediaDevices?.getDisplayMedia;
+
+function introduce() {
+  const [w, h] = streamSize(), dpi = 160 * devicePixelRatio;
+  const os = navigator.userAgent.match(/(?:iPhone OS|CPU OS|Android|Version)[ /]([\d_.]+)/);
+  send(CONTROL, M.DEVICE_INFO, body().u16(w).u16(h).f32(dpi).f32(dpi).f32(60).u32(1).u16(4096).u16(4096)
+    .u8(navigator.maxTouchPoints || 1).u32(isTablet() && !iphone ? 3 : 0).u8(1)
+    .str(device())
+    .str(os ? os[1].replaceAll('_', '.') : '').u8(canShare() ? 1 : 0));
+  askForStream();
+}
+
+function askForStream() {
+  const [w, h] = streamSize();
+  const flags = FLAGS.AUDIO | FLAGS.CURSOR | (wanted.display ? FLAGS.MIRROR : 0);
+  send(CONTROL, M.CONFIG_REQ, body().u16(w).u16(h).u16(60).u8(1).u32(0).u8(65).u8(flags)
+    .u8(wanted.chosen).str(wanted.display));
+}
+
+let pointerPos = { x: 0, y: 0, visible: 0 }, hot = { x: 0, y: 0 };
+const handlers = {
+  [M.CONFIG](f) {
+    config = { stream: f.u32(), w: f.u16(), h: f.u16(), hz: f.u16(), codec: f.u8(), kbps: f.u32(), flags: f.u8() };
+        connected = true; retry = 0;
+    status('Đã kết nối'); stayAwake(); pointerPos.visible = 0; movePointer();
+  },
+  [M.PING](f) { const seq = f.u32(); send(CONTROL, M.PONG, body().u32(seq).raw(f.bytes(8))); },
+  [M.PONG](f) { f.u32(); rtt = performance.now() - Number(f.u64()) / 1000; },
+  [M.NOTICE](f) { f.u16(); note(f.str()); },
+  [M.BYE]() { stop('Máy tính đã ngắt kết nối.'); },
+  [M.CLIPBOARD](f) {
+    if (f.str() !== 'text/plain') return;
+    fromComputer = fromUtf8.decode(f.bytes(f.u32()));
+    report.clipboardFromHost = fromComputer.length;
+    $('copy').hidden = false; note('Máy tính vừa sao chép. Mở menu để chép về điện thoại.');
+  },
+  [M.DISPLAY_SCALE](f) {
+    const percent = f.u16(), max = f.u16(), list = $('scale');
+    list.replaceChildren();
+    for (let p = 100; p <= max; p += 25) list.add(new Option(p + '%', p, false, p === percent));
+    $('scaleLabel').hidden = false; report.scale = percent;
+  },
+  [M.DISPLAYS](f) {
+    const list = $('displays'), n = f.u8();
+    list.replaceChildren(new Option('Màn hình phụ', ''));
+    for (let i = 0; i < n; i++) {
+      const id = f.str(), name = f.str(), w = f.u16(), h = f.u16(), flags = f.u8();
+      list.add(new Option(`${name || 'Màn hình ' + (i + 1)} (${w}×${h})`, id, false, !!(flags & 2) || id === wanted.display));
+    }
+    $('displaysLabel').hidden = n === 0; report.displays = n;
+  },
+  [M.CURSOR_SHAPE](f) {
+    const w = f.u16(), h = f.u16(); hot = { x: f.u16(), y: f.u16() };
+    const c = $('pointer'); c.width = w; c.height = h;
+    c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(f.rest()), w, h), 0, 0);
+  },
+  [M.CURSOR_POS](f) { pointerPos = { x: f.i16(), y: f.i16(), visible: f.u8() }; movePointer(); },
+  [M.AUDIO_CONFIG](f) { audioFormat = { rate: f.u32(), channels: f.u8() }; },
+  [M.AUDIO_DATA](f) { f.u64(); play(f.rest()); },
+  [M.SCREEN_REQ](f) {
+    if (!f.u8()) return stopSharing(true);
+    // A browser shares only after a tap.
+    note('Máy tính muốn xem màn hình này. Hãy bấm Chia sẻ màn hình.'); $('menu').hidden = false;
+  },
+  [M.SCREEN_RATE](f) { if (sharing) setSender(sharing.transceiver.sender, f.u32() * 1000); },
+};
+
+/** Where the picture is inside the element: the rest of the screen is black. */
+function pictureBox() {
+  const e = $('stage').getBoundingClientRect(), w = config?.w || 16, h = config?.h || 9;
+  const k = Math.min(e.width / w, e.height / h);
+  return { x: e.x + (e.width - w * k) / 2, y: e.y + (e.height - h * k) / 2, w: w * k, h: h * k, k };
+}
+function movePointer() {
+  const b = pictureBox(), c = $('pointer');
+  c.hidden = !pointerPos.visible;
+  c.style.transform = `translate(${b.x + (pointerPos.x - hot.x) * b.k}px, ${b.y + (pointerPos.y - hot.y) * b.k}px) scale(${b.k})`;
+}
+addEventListener('resize', movePointer);
+
+// ---- picture
+
+let shown = 0, rtt = 0;
+function frameShown(_, frame) {
+  shown++;
+  if (frame.rtpTimestamp !== undefined) send(PRIVATE, 1, body().u32(frame.rtpTimestamp));
+  report.rtpTimestamp = frame.rtpTimestamp !== undefined;
+  $('picture').requestVideoFrameCallback(frameShown);
+}
+if ($('picture').requestVideoFrameCallback) $('picture').requestVideoFrameCallback(frameShown);
+
+let last = {};
+setInterval(async () => {
+  if (!connected) return;
+  // The computer says something every second.
+  if (performance.now() - heardAt > 5000 && document.visibilityState === 'visible') return again();
+  send(CONTROL, M.PING, body().u32(0).u64(performance.now() * 1000));
+  for (const s of (await pc?.getStats() ?? new Map()).values()) {
+    if (s.type !== 'inbound-rtp' || s.kind !== 'video') continue;
+    const d = k => Math.max(0, (s[k] || 0) - (last[k] || 0)), frames = d('framesDecoded') || 1;
+    const decode = d('totalDecodeTime') / frames, buffer = d('jitterBufferDelay') / (d('jitterBufferEmittedCount') || 1);
+    Object.assign(report, { fps: d('framesDecoded'), dropped: d('framesDropped'), lost: s.packetsLost, decodeMs: +(decode * 1000).toFixed(1),
+      bufferMs: +(buffer * 1000).toFixed(1), rttMs: +rtt.toFixed(1), kbps: Math.round(d('bytesReceived') / 125),
+      size: `${s.frameWidth}x${s.frameHeight}`, freezes: s.freezeCount, decoder: s.decoderImplementation });
+    send(CONTROL, M.STATS, body().u32(d('framesDecoded')).u32(d('framesDropped')).u32(decode * 1e6).u32(rtt * 1000).u32(d('bytesReceived')));
+    last = s;
+  }
+  say({ report: { ...report, shown, view: `${innerWidth}x${innerHeight}`, screen: `${screen.width}x${screen.height}`, standalone: asApp(), canShare: canShare(), sound: speaker?.state, awake: !!awake && !awake.released } });
+  shown = 0;
+  if (sharing && shareSize() !== sharing.size) announceSharing();
+}, 1000);
+
+let awake;
+async function stayAwake() {
+  try { awake = await navigator.wakeLock?.request('screen'); } catch (e) { report.wakeError = e.name; }
+}
+document.addEventListener('visibilitychange', () => {
+  const hidden = document.visibilityState !== 'visible';
+  heardAt = performance.now();
+  if (!connected) return;
+  say({ hidden });
+  if (hidden) return;
+  if (!sharing) askForStream();
+  stayAwake(); speaker?.resume(); $('picture').play().catch(() => {});
+  // Android leaves full screen with the page, and only a touch may bring it back.
+  addEventListener('pointerup', fillScreen, { once: true });
+});
+
+// ---- sound
+
+let speaker, volume, audioFormat = { rate: 48000, channels: 2 }, playAt = 0;
+function openSpeaker() {
+  // iOS lets a page make sound only once the user has tapped it.
+  speaker ||= new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 });
+  if (!volume) { volume = speaker.createGain(); volume.connect(speaker.destination); }
+  speaker.resume();
+}
+function play(bytes) {
+  if (speaker?.state !== 'running') return;
+  const { rate, channels } = audioFormat, pcm = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const n = Math.floor(bytes.byteLength / 2 / channels);
+  if (!n) return;
+  const buffer = speaker.createBuffer(channels, n, rate);
+  for (let c = 0; c < channels; c++) {
+    const out = buffer.getChannelData(c);
+    for (let i = 0; i < n; i++) out[i] = pcm.getInt16((i * channels + c) * 2, true) / 32768;
+  }
+  const now = speaker.currentTime;
+  if (playAt < now || playAt > now + 0.25) { playAt = now + 0.04; report.soundGaps = (report.soundGaps || 0) + 1; }
+  const node = speaker.createBufferSource();
+  node.buffer = buffer; node.connect(volume); node.start(playAt);
+  playAt += buffer.duration; report.soundBlocks = (report.soundBlocks || 0) + 1;
+}
+
+// ---- touch, Apple Pencil, mouse
+
+const fingers = new Map(), stage = $('stage');
+const unit = v => Math.round(Math.min(1, Math.max(0, v)) * 65535);
+function place(e) { const b = pictureBox(); return [unit((e.clientX - b.x) / b.w), unit((e.clientY - b.y) / b.h)]; }
+
+function touch(e, action) {
+  let id = fingers.get(e.pointerId)?.id;
+  if (action === 0) { for (id = 0; [...fingers.values()].some(f => f.id === id);) id++; }
+  if (id === undefined) return;
+  const [x, y] = place(e);
+  fingers.set(e.pointerId, { id, x, y });
+  const b = body().u8(fingers.size);
+  for (const [key, f] of fingers) b.u8(f.id).u8(key === e.pointerId ? action : 1).u16(f.x).u16(f.y).u16(action > 1 && key === e.pointerId ? 0 : 32768).u16(0);
+  send(INPUT, M.TOUCH, b);
+  if (action > 1) fingers.delete(e.pointerId);
+}
+function pen(e, action) {
+  const all = action === 1 && e.getCoalescedEvents?.() || [], points = (all.length ? all : [e]).slice(-32);
+  const b = body().u8(points.length);
+  for (const p of points) {
+    const [x, y] = place(p);
+    b.u8(action).u8(0).u8(0).u16(x).u16(y).u16(unit(p.pressure)).i16((p.tiltX || 0) * 100).i16((p.tiltY || 0) * 100)
+      .u16(0).u32(performance.timeOrigin + p.timeStamp >>> 0);
+  }
+  send(INPUT, M.PEN, b);
+}
+const buttons = [0, 2, 1, 3, 4];
+function mouse(e, action) { const [x, y] = place(e); send(INPUT, M.MOUSE, body().u8(action).u8(buttons[Math.max(0, e.button)] ?? 0).u16(x).u16(y)); }
+
+for (const [name, action] of Object.entries({ pointerdown: 0, pointermove: 1, pointerup: 2, pointercancel: 3 })) {
+  stage.addEventListener(name, e => {
+    if (!connected) return;
+    e.preventDefault();
+    if (action === 0) { $('menu').hidden = true; stage.setPointerCapture(e.pointerId); }
+    if (e.pointerType === 'mouse') mouse(e, [1, 0, 2, 2][action]);
+    else if (e.pointerType === 'pen') { if (action !== 1 || e.buttons) pen(e, [0, 1, 2, 6][action]); }
+    else touch(e, action);
+  });
+}
+stage.addEventListener('wheel', e => {
+  e.preventDefault();
+  const [x, y] = place(e), k = pictureBox().k;
+  send(INPUT, M.SCROLL, body().u16(x).u16(y).i16(-e.deltaX / k).i16(-e.deltaY / k).u8(1));
+}, { passive: false });
+for (const name of ['contextmenu', 'gesturestart', 'touchstart', 'touchmove']) stage.addEventListener(name, e => e.preventDefault(), { passive: false });
+
+// ---- keyboard
+
+const typing = $('typing'), START = '\u200b\u200b\u200b';
+let typed = START;
+function resetTyping() { typing.value = typed = START; typing.setSelectionRange(START.length, START.length); }
+const key = (usage, mods = 0) => { for (const down of [1, 0]) send(INPUT, M.KEY, body().u8(down).u16(usage).u16(mods)); };
+/** Whatever a keyboard does to the text (Telex, autocorrection, dictation) becomes Backspace and new text. */
+function textChanged() {
+  const before = [...typed], after = [...typing.value];
+  let same = 0;
+  while (same < before.length && before[same] === after[same]) same++;
+  for (let i = same; i < before.length; i++) key(0x2a);
+  const added = after.slice(same).join('');
+  added.split('\n').forEach((part, i) => { if (i) key(0x28); if (part) send(INPUT, M.TEXT, body().str(part)); });
+  typed = typing.value;
+  if (!composing && (typed.length < START.length || typed.length > 200 || added.includes('\n'))) resetTyping();
+}
+let composing = false;
+typing.addEventListener('compositionstart', () => composing = true);
+typing.addEventListener('compositionend', () => { composing = false; });
+typing.addEventListener('input', textChanged);
+
+const HID = { Enter: 0x28, Escape: 0x29, Backspace: 0x2a, Tab: 0x2b, Space: 0x2c, Minus: 0x2d, Equal: 0x2e, BracketLeft: 0x2f,
+  BracketRight: 0x30, Backslash: 0x31, Semicolon: 0x33, Quote: 0x34, Backquote: 0x35, Comma: 0x36, Period: 0x37, Slash: 0x38,
+  CapsLock: 0x39, Insert: 0x49, Home: 0x4a, PageUp: 0x4b, Delete: 0x4c, End: 0x4d, PageDown: 0x4e, ArrowRight: 0x4f,
+  ArrowLeft: 0x50, ArrowDown: 0x51, ArrowUp: 0x52, ControlLeft: 0xe0, ShiftLeft: 0xe1, AltLeft: 0xe2, MetaLeft: 0xe3,
+  ControlRight: 0xe4, ShiftRight: 0xe5, AltRight: 0xe6, MetaRight: 0xe7 };
+function usage(code) {
+  if (/^Key[A-Z]$/.test(code)) return code.charCodeAt(3) - 65 + 4;
+  if (/^Digit\d$/.test(code)) return code === 'Digit0' ? 0x27 : 0x1e + +code[5] - 1;
+  if (/^F\d+$/.test(code)) return 0x3a + +code.slice(1) - 1;
+  return HID[code];
+}
+// Letters go through the text field, so that the input method of the device works. Keys that make no
+// text, and shortcuts, go as keys.
+for (const name of ['keydown', 'keyup']) addEventListener(name, e => {
+  const u = usage(e.code);
+  if (!connected || !u || e.isComposing) return;
+  const plain = !e.ctrlKey && !e.altKey && !e.metaKey, text = e.key.length === 1 || e.key === 'Enter' || e.key === 'Backspace';
+  if (plain && text && document.activeElement === typing) return;
+  e.preventDefault();
+  send(INPUT, M.KEY, body().u8(name === 'keydown' ? 1 : 0).u16(u)
+    .u16((e.ctrlKey ? 1 : 0) | (e.shiftKey ? 2 : 0) | (e.altKey ? 4 : 0) | (e.metaKey ? 8 : 0)));
+});
+
+// ---- menu
+
+let fromComputer = '', sharing;
+$('open').onclick = () => $('menu').hidden = !$('menu').hidden;
+$('keyboard').onclick = () => { $('menu').hidden = true; resetTyping(); typing.focus(); };
+$('mute').onclick = e => {
+  const off = e.target.getAttribute('aria-pressed') !== 'true';
+  e.target.setAttribute('aria-pressed', off); if (volume) volume.gain.value = off ? 0 : 1;
+};
+$('paste').onclick = async () => {
+  try {
+    const data = utf8.encode(await navigator.clipboard.readText());
+    if (data.length > 200000) return note('Đoạn sao chép quá dài.');
+    send(CONTROL, M.CLIPBOARD, body().str('text/plain').u32(data.length).raw(data));
+    note('Đã dán vào clipboard của máy tính.');
+  } catch { note(isSecureContext ? 'Trình duyệt không cho đọc clipboard.' : 'Hãy mở Bàn phím rồi dán vào đó.'); }
+};
+$('copy').onclick = async () => {
+  try {
+    try { await navigator.clipboard.writeText(fromComputer); } catch { copyOldWay(fromComputer); }
+    note('Đã chép.'); report.copied = true;
+  } catch { note('Trình duyệt không cho ghi clipboard.'); }
+};
+/** Without https there is no navigator.clipboard, and some browsers refuse it. */
+function copyOldWay(text) {
+  const t = document.createElement('textarea');
+  t.value = text; t.readOnly = true; t.style.cssText = 'position:fixed;opacity:0';
+  document.body.append(t); t.select(); t.setSelectionRange(0, text.length);
+  const ok = document.execCommand('copy'); t.remove();
+  if (!ok) throw new Error('copy');
+}
+$('displays').onchange = e => { wanted = { chosen: 1, display: e.target.value }; askForStream(); };
+$('scale').onchange = e => send(CONTROL, M.DISPLAY_SCALE, body().u16(+e.target.value).u16(0));
+$('leave').onclick = leave;
+
+/** The other way round: this device's screen in a window on the computer (PROTOCOL.md 5.6). */
+$('share').onclick = async () => {
+  if (sharing) return stopSharing(true);
+  if (!canShare()) return note(!isSecureContext ? 'Cần mở trang qua https.' : 'Cần iOS 27 trở lên.');
+  let media;
+  const asked = performance.now();
+  report.shareState = 'asked';
+  try { media = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true }); }
+  catch (e) {
+    Object.assign(report, { shareState: 'refused', shareError: `${e.name}: ${e.message}`, shareAfterMs: Math.round(performance.now() - asked) });
+    send(CONTROL, M.SCREEN_REQ, body().u8(0));
+    return note('Không chia sẻ được: ' + e.name);
+  }
+  Object.assign(report, { shareState: 'sharing', shareAfterMs: Math.round(performance.now() - asked) });
+  const track = media.getVideoTracks()[0];
+  // Text has to stay sharp: rather fewer pictures than a smaller one.
+  track.contentHint = 'detail';
+  const transceiver = pc.addTransceiver(track, { direction: 'sendonly', streams: [media], sendEncodings: [{ maxBitrate: 8e6, maxFramerate: 30 }] });
+  await setSender(transceiver.sender, 8e6);
+  sharing = { media, transceiver };
+  Object.assign(report, { shareSurface: track.getSettings().displaySurface, shareAudio: media.getAudioTracks().length });
+  $('share').textContent = 'Dừng chia sẻ'; $('menu').hidden = true; $('sharing').hidden = false;
+  track.onended = () => stopSharing(true);
+  await negotiate();
+  announceSharing();
+};
+$('unshare').onclick = () => stopSharing(true);
+// No browser on Android can do it; the SideView app can.
+$('share').hidden = android && !canShare();
+function setSender(sender, bitsPerSecond) {
+  const p = sender.getParameters(); p.degradationPreference = 'maintain-resolution';
+  for (const e of p.encodings || []) e.maxBitrate = bitsPerSecond;
+  return sender.setParameters(p).catch(() => {});
+}
+const shareSize = () => { const s = sharing.media.getVideoTracks()[0].getSettings(); return `${s.width || 0}x${s.height || 0}`; };
+/** At the start, and again when the device has been turned. */
+function announceSharing() {
+  sharing.size = report.shareSize = shareSize();
+  const [w, h] = sharing.size.split('x');
+  send(CONTROL, M.SCREEN_CONFIG, body().u32(Date.now() >>> 0).u16(+w).u16(+h).u16(30).u8(1).u32(8000));
+}
+function stopSharing(back) {
+  if (!sharing) return;
+  const { transceiver } = sharing;
+  forgetSharing();
+  if (back) { transceiver.stop(); negotiate(); askForStream(); }
+}
+function forgetSharing() {
+  sharing?.media.getTracks().forEach(t => { t.onended = null; t.stop(); });
+  if (sharing) report.shareState = 'stopped';
+  sharing = null;
+  $('share').textContent = 'Chia sẻ màn hình'; $('sharing').hidden = true;
+}
+
+/** An iPhone does this only for the icon on the Home Screen. */
+async function fillScreen() {
+  if (!android || asApp()) return;
+  try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch {}
+}
+$('connect').onclick = () => { openSpeaker(); fillScreen(); retry = 0; connect().catch(fail); };
+if (android) document.head.append(Object.assign(document.createElement('link'), { rel: 'manifest', href: 'app.webmanifest' }));
+if (isSecureContext) navigator.serviceWorker?.register('sw.js').catch(() => {});
+link = readLink();
+addEventListener('hashchange', () => { link = readLink(); stop('Sẵn sàng kết nối.'); });
+status(link ? 'Sẵn sàng kết nối với máy tính.' : 'Quét mã QR trên máy tính để kết nối.');

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>SideView</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  :root { color-scheme: dark; font: 17px/1.45 -apple-system, system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; color: #f2f2f2; overflow: hidden;
+    overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  button, select { font: inherit; color: inherit; background: #2b2d31; border: 0; border-radius: 12px;
+    padding: 12px 16px; min-height: 48px; }
+  button:active { background: #44474d; }
+  button[aria-pressed=true] { background: #f2f2f2; color: #111; }
+  #start, #sharing { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px;
+    padding: 24px; text-align: center; background: #0d0e10; }
+  h1 { margin: 0; font-size: 28px; } #start p, #sharing p { margin: 0; max-width: 34ch; color: #b9bcc2; }
+  #connect { background: #f2f2f2; color: #111; font-weight: 600; min-width: 200px; }
+  #tip { font-size: 15px; }
+  #stage { position: fixed; inset: 0; touch-action: none; }
+  #picture { width: 100%; height: 100%; object-fit: contain; display: block; }
+  #pointer { position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: 0 0; }
+  #open { position: fixed; right: calc(8px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top));
+    width: 48px; padding: 0; opacity: .55; }
+  #menu { position: fixed; inset: auto 0 0 0; padding: 14px calc(14px + env(safe-area-inset-right))
+    calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left)); background: #17181b;
+    border-radius: 18px 18px 0 0; display: flex; flex-wrap: wrap; gap: 8px; max-height: 80%; overflow: auto; }
+  #menu label { display: flex; align-items: center; gap: 8px; }
+  #typing { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; font-size: 16px; }
+  #note { position: fixed; left: 50%; transform: translateX(-50%); top: calc(12px + env(safe-area-inset-top));
+    background: #2b2d31; padding: 10px 16px; border-radius: 12px; max-width: 80vw; }
+  [hidden] { display: none !important; }
+</style>
+<div id="stage"><video id="picture" playsinline autoplay muted></video><canvas id="pointer"></canvas></div>
+<button id="open" aria-label="Menu" hidden>☰</button>
+<textarea id="typing" aria-label="Gõ lên máy tính" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+<div id="menu" role="dialog" aria-label="Menu" hidden>
+  <button id="keyboard">Bàn phím</button>
+  <button id="paste">Dán vào máy tính</button>
+  <button id="copy" hidden>Chép từ máy tính</button>
+  <button id="share">Chia sẻ màn hình</button>
+  <button id="mute" aria-pressed="false">Tắt tiếng</button>
+  <label id="displaysLabel" hidden>Màn hình <select id="displays"></select></label>
+  <label id="scaleLabel" hidden>Cỡ chữ <select id="scale"></select></label>
+  <button id="leave">Ngắt kết nối</button>
+</div>
+<div id="start"><h1>SideView</h1><p id="state" role="status">Quét mã QR trên máy tính để kết nối.</p>
+  <button id="connect" hidden>Kết nối</button><p id="tip" hidden></p></div>
+<div id="sharing" hidden><h1>Đang chia sẻ màn hình</h1><p>Màn hình này đang hiện trên máy tính.</p>
+  <button id="unshare">Dừng chia sẻ</button></div>
+<div id="note" role="status" hidden></div>
+<script src="app.js"></script>
+</html>

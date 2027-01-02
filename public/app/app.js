@@ -11,10 +11,15 @@ const M = {
 };
 const FLAGS = { AUDIO: 1 << 1, CURSOR: 1 << 2, MIRROR: 1 << 3 };
 const utf8 = new TextEncoder(), fromUtf8 = new TextDecoder();
-const android = /Android/.test(navigator.userAgent), iphone = /iPhone/.test(navigator.userAgent);
+const ua = navigator.userAgent;
+const android = /Android/i.test(ua), iphone = /iPhone|iPod/i.test(ua);
+const ipad = !iphone && (/iPad/i.test(ua) || (navigator.maxTouchPoints > 1 && /Mac/.test(ua)));
+const ios = iphone || ipad;
+const iosChrome = ios && /CriOS/i.test(ua);
+const iosSafari = ios && /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA|FBAN|FBAV|Instagram|Zalo|Line|TikTok|Messenger|MicroMessenger/i.test(ua);
 const isTablet = () => Math.min(screen.width, screen.height) >= 600;
 const device = () => android ? (isTablet() ? 'Máy tính bảng Android' : 'Điện thoại Android')
-  : iphone ? 'iPhone' : navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent) ? 'iPad' : 'Trình duyệt';
+  : iphone ? 'iPhone' : ipad ? 'iPad' : 'Trình duyệt';
 const asApp = () => !!navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
 
 // ---- messages
@@ -156,8 +161,7 @@ function status(text) {
   $('scanLabel').textContent = link ? 'Quét mã QR mới' : 'Quét mã QR';
   if (connected) closeScanner();
   if (!connected) $('menu').hidden = true;
-  $('tip').hidden = !iphone || asApp() || !ended || !link;
-  $('tip').textContent = 'Muốn hình phủ kín màn hình: bấm nút Chia sẻ của Safari, chọn “Thêm vào MH chính”, rồi mở SideView từ biểu tượng đó.';
+  updateInstallUi();
 }
 let noteTimer;
 function note(text) {
@@ -588,6 +592,10 @@ function usage(code) {
 // Letters go through the text field, so that the input method of the device works. Keys that make no
 // text, and shortcuts, go as keys.
 for (const name of ['keydown', 'keyup']) addEventListener(name, e => {
+  if (!$('installModal').hidden) {
+    if (name === 'keydown' && e.code === 'Escape') { e.preventDefault(); closeInstallModal(); }
+    return;
+  }
   const u = usage(e.code);
   if (!connected || !u || e.isComposing) return;
   const plain = !e.ctrlKey && !e.altKey && !e.metaKey, text = e.key.length === 1 || e.key === 'Enter' || e.key === 'Backspace';
@@ -789,6 +797,167 @@ async function fillScreen() {
   if (!android || asApp()) return;
   try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch {}
 }
+
+// ---- install & download guide
+
+const APK_URL = 'https://github.com/anhtu1012/SideView-releases/releases/latest/download/SideView.apk';
+const WIN_URL = 'https://github.com/anhtu1012/SideView-releases/releases/latest/download/SideView-windows-x64-setup.exe';
+let deferredInstall = null;
+
+addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstall = e;
+  updateInstallUi();
+});
+addEventListener('appinstalled', () => {
+  deferredInstall = null;
+  updateInstallUi();
+  note('Đã cài đặt SideView lên Màn hình chính.');
+});
+
+async function triggerPwaInstall() {
+  if (!deferredInstall) return openInstallModal('android');
+  const prompt = deferredInstall;
+  deferredInstall = null;
+  updateInstallUi();
+  try {
+    await prompt.prompt();
+    const res = await prompt.userChoice;
+    if (res?.outcome === 'accepted') closeInstallModal();
+  } catch {}
+}
+
+async function copyPageLink() {
+  const url = location.href;
+  try {
+    try { await navigator.clipboard.writeText(url); } catch { copyOldWay(url); }
+    note('Đã sao chép link. Hãy mở Safari và dán vào thanh địa chỉ.');
+  } catch {
+    note('Hãy sao chép đường link trên thanh địa chỉ rồi mở bằng Safari.');
+  }
+}
+
+function setSafariDevice(kind) {
+  const isIpad = kind === 'ipad';
+  $('pickIphone').setAttribute('aria-pressed', String(!isIpad));
+  $('pickIpad').setAttribute('aria-pressed', String(isIpad));
+  $('safariDemoIphone').hidden = isIpad;
+  $('safariDemoIpad').hidden = !isIpad;
+}
+
+function selectInstallTab(tab) {
+  for (const btn of document.querySelectorAll('.tab-btn[data-tab]')) {
+    btn.setAttribute('aria-selected', String(btn.dataset.tab === tab));
+  }
+  for (const id of ['ios', 'android', 'windows']) {
+    $('tab-' + id).hidden = id !== tab;
+  }
+}
+
+function renderIosBanner() {
+  const el = $('iosEnvBanner');
+  el.replaceChildren();
+  const text = document.createElement('div');
+  if (ios && asApp()) {
+    el.className = 'env-banner env-ok';
+    text.innerHTML = '<strong>✓ Đã cài đặt thành công!</strong> Bạn đang mở SideView trực tiếp từ biểu tượng trên Màn hình chính.';
+    el.append(text);
+    return;
+  }
+  if (iosSafari) {
+    el.className = 'env-banner env-ok';
+    text.innerHTML = `<strong>✓ Bạn đang ở đúng trình duyệt Safari (${ipad ? 'iPad' : 'iPhone'}).</strong> Chỉ cần bấm theo vị trí nút <strong>Chia sẻ</strong> ở hình bên dưới để cài app ra Màn hình chính.`;
+    el.append(text);
+    return;
+  }
+  if (ios) {
+    el.className = 'env-banner env-warn';
+    text.innerHTML = iosChrome
+      ? `<strong>⚠ Bạn đang mở bằng Chrome trên ${ipad ? 'iPad' : 'iPhone'}.</strong> Nút Chia sẻ nằm ở góc trên bên phải thanh địa chỉ Chrome, nhưng cài bằng <strong>Safari</strong> sẽ ổn định và phủ kín màn hình tốt nhất.`
+      : `<strong>⚠ Bạn đang mở trang này ngoài Safari</strong> (ví dụ trong Zalo, Messenger, Facebook…). Hãy bấm nút menu / biểu tượng la bàn để chọn <strong>Mở trong Safari</strong>, hoặc sao chép link dưới đây rồi dán vào Safari.`;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-accent';
+    btn.textContent = 'Sao chép đường link để mở trong Safari';
+    btn.onclick = copyPageLink;
+    el.append(text, btn);
+    return;
+  }
+  el.className = 'env-banner env-info';
+  text.innerHTML = 'Trên <strong>iPhone và iPad</strong>, SideView cài trực tiếp từ <strong>Safari</strong> thành biểu tượng trên Màn hình chính — không cần tìm trên App Store.';
+  el.append(text);
+}
+
+function openInstallModal(tab) {
+  renderIosBanner();
+  setSafariDevice(ipad ? 'ipad' : 'iphone');
+  selectInstallTab(tab || (ios ? 'ios' : android ? 'android' : 'windows'));
+  $('modalPwaWrap').hidden = !deferredInstall || asApp();
+  $('installModal').hidden = false;
+}
+
+function closeInstallModal() {
+  $('installModal').hidden = true;
+}
+
+function updateInstallUi() {
+  const installed = asApp();
+  $('installMenu').hidden = installed;
+  $('modalPwaWrap').hidden = !deferredInstall || installed;
+  if (installed) {
+    $('installCard').hidden = true;
+    $('installSubtle').hidden = false;
+    return;
+  }
+  $('installCard').hidden = false;
+  $('installSubtle').hidden = true;
+  const dl = $('cardDirectDl'), pwa = $('cardPwaBtn'), guide = $('openInstallGuide');
+  dl.hidden = true;
+  pwa.hidden = true;
+  $('safariMiniFlow').hidden = true;
+  if (ios) {
+    $('installCardTitle').textContent = iosSafari ? 'Cài SideView như app' : 'Cài app trên iPhone / iPad';
+    $('installBadge').textContent = iosSafari ? `Safari · ${ipad ? 'iPad' : 'iPhone'}` : 'Mở bằng Safari';
+    $('installSummary').textContent = iosSafari
+      ? 'Bấm nút Chia sẻ của Safari để tạo biểu tượng ứng dụng, mở toàn màn hình và không cần quét lại QR.'
+      : 'Bạn đang mở ngoài Safari. Xem hướng dẫn chuyển sang Safari và vị trí nút Chia sẻ để cài app.';
+    $('safariMiniFlow').hidden = false;
+    guide.textContent = iosSafari ? 'Xem vị trí nút bấm trên Safari' : 'Hướng dẫn cài trên Safari';
+  } else if (android) {
+    $('installCardTitle').textContent = 'Tải app SideView cho Android';
+    $('installBadge').textContent = 'Android';
+    $('installSummary').textContent = 'Tải file SideView.apk (hỗ trợ cáp USB, độ trễ thấp) hoặc cài nhanh bản web ra Màn hình chính.';
+    dl.href = APK_URL;
+    dl.textContent = 'Tải SideView.apk';
+    dl.className = 'btn-link btn-accent';
+    dl.hidden = false;
+    pwa.hidden = !deferredInstall;
+    guide.textContent = 'Xem hướng dẫn cài';
+  } else {
+    $('installCardTitle').textContent = 'Tải & cài đặt SideView';
+    $('installBadge').textContent = 'Windows · Mobile';
+    $('installSummary').textContent = 'Tải bản cài cho máy tính Windows, Android APK hoặc xem hướng dẫn cài trên Safari iPhone / iPad.';
+    dl.href = WIN_URL;
+    dl.textContent = 'Tải cho Windows (.exe)';
+    dl.className = 'btn-link btn-accent';
+    dl.hidden = false;
+    guide.textContent = 'Hướng dẫn Safari / Android';
+  }
+}
+
+$('openInstallGuide').onclick = () => openInstallModal();
+$('installSubtle').onclick = () => openInstallModal(ios ? 'windows' : undefined);
+$('installMenu').onclick = () => { $('menu').hidden = true; openInstallModal(); };
+$('closeInstallModal').onclick = closeInstallModal;
+$('installModal').onclick = e => { if (e.target === $('installModal')) closeInstallModal(); };
+for (const btn of document.querySelectorAll('.tab-btn[data-tab]')) {
+  btn.onclick = () => selectInstallTab(btn.dataset.tab);
+}
+$('pickIphone').onclick = () => setSafariDevice('iphone');
+$('pickIpad').onclick = () => setSafariDevice('ipad');
+$('cardPwaBtn').onclick = triggerPwaInstall;
+$('modalPwaBtn').onclick = triggerPwaInstall;
+
 $('connect').onclick = () => { openSpeaker(); fillScreen(); retry = 0; connect().catch(fail); };
 $('scan').onclick = () => { openSpeaker(); openScanner(); };
 $('closeScan').onclick = closeScanner;

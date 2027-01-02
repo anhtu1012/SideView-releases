@@ -22,31 +22,34 @@
     --blue: #2f95ff;
     --cyan: #6ccbff;
     --on-blue: #00132b;
+    --green: #3ddc84;
+    --amber: #ffb74d;
   }
   * { box-sizing: border-box; }
   html, body {
     margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
     overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   }
-  button, select {
+  button, select, .btn-link {
     font: inherit; color: inherit; background: var(--card-high); border: 1px solid var(--line);
     border-radius: 14px; padding: 12px 18px; min-height: 48px; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    text-decoration: none;
   }
-  button:active { opacity: .82; transform: scale(.98); }
+  button:active, .btn-link:active { opacity: .82; transform: scale(.98); }
   button[aria-pressed=true] { background: var(--blue); color: var(--on-blue); border-color: var(--blue); font-weight: 600; }
 
   #start, #sharing {
-    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
     padding: calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right))
       calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
     background:
       radial-gradient(120% 55% at 50% -8%, rgba(47, 149, 255, .28) 0%, rgba(108, 203, 255, .10) 42%, transparent 72%),
       var(--bg);
-    overflow-y: auto;
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
   }
   .panel {
-    width: min(100%, 400px); background: var(--card); border: 1px solid var(--line);
+    width: min(100%, 420px); margin: auto 0; background: var(--card); border: 1px solid var(--line);
     border-radius: 22px; padding: 22px 20px; display: flex; flex-direction: column; gap: 14px;
     box-shadow: 0 20px 50px rgba(0, 0, 0, .45);
   }
@@ -66,16 +69,191 @@
     background: var(--card-high); color: var(--ink); border-color: rgba(108, 203, 255, .45); font-weight: 600;
   }
   #scan svg { width: 20px; height: 20px; flex: none; stroke: var(--cyan); }
-  #tip {
-    font-size: 13px; color: var(--muted); background: rgba(108, 203, 255, .07);
-    border: 1px solid rgba(108, 203, 255, .18); border-radius: 12px; padding: 10px 12px;
+
+  /* Compact install & download card on start screen */
+  #installCard {
+    background: linear-gradient(180deg, rgba(47, 149, 255, .10), rgba(108, 203, 255, .04));
+    border: 1px solid rgba(108, 203, 255, .24); border-radius: 16px;
+    padding: 13px 14px; display: flex; flex-direction: column; gap: 10px;
   }
+  .install-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .install-title {
+    display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--ink);
+  }
+  .install-title svg { width: 18px; height: 18px; flex: none; stroke: var(--cyan); }
+  .install-badge {
+    font-size: 11px; font-weight: 600; color: var(--cyan);
+    background: rgba(47, 149, 255, .16); border: 1px solid rgba(108, 203, 255, .28);
+    border-radius: 999px; padding: 2px 8px; white-space: nowrap;
+  }
+  #installSummary { font-size: 13px !important; line-height: 1.45 !important; color: var(--muted); }
+  .mini-flow {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 4px;
+    font-size: 11px; color: var(--ink);
+  }
+  .mini-chip {
+    display: inline-flex; align-items: center; gap: 3px; white-space: nowrap;
+    background: rgba(14, 22, 36, .86); border: 1px solid rgba(108, 203, 255, .28);
+    border-radius: 7px; padding: 3px 6px; font-weight: 600;
+  }
+  .mini-chip svg { width: 12px; height: 12px; stroke: var(--cyan); flex: none; }
+  .mini-arrow { color: var(--muted); font-weight: 700; font-size: 11px; }
+  .install-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .install-actions button, .install-actions .btn-link {
+    flex: 1 1 130px; min-height: 40px; padding: 8px 12px; font-size: 13px; font-weight: 600; border-radius: 11px;
+  }
+  .btn-accent {
+    background: rgba(47, 149, 255, .18); border-color: rgba(108, 203, 255, .45); color: var(--ink);
+  }
+  .btn-primary-dl {
+    background: var(--blue); border-color: var(--blue); color: var(--on-blue); font-weight: 700;
+  }
+  .btn-quiet {
+    background: transparent; border-color: var(--line); color: var(--muted); font-weight: 500;
+  }
+  #installSubtle {
+    min-height: 36px; padding: 6px 12px; font-size: 13px; border-radius: 10px;
+    background: transparent; border-color: rgba(34, 50, 77, .85); color: var(--muted);
+  }
+
+  /* Detailed Install / Download Modal */
+  #installModal {
+    position: fixed; inset: 0; z-index: 35;
+    background: rgba(3, 6, 12, .80); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+    padding: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right))
+      calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+  }
+  .modal-sheet {
+    width: min(100%, 480px); max-height: 100%;
+    background: var(--card); border: 1px solid var(--line); border-radius: 22px;
+    display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, .65);
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 15px 16px 12px; border-bottom: 1px solid var(--line); flex: none;
+  }
+  .modal-head h2 { margin: 0; font-size: 17px; font-weight: 700; color: var(--ink); }
+  .modal-close {
+    width: 38px; min-height: 38px; padding: 0; border-radius: 10px;
+    font-size: 18px; line-height: 1; flex: none;
+  }
+  .modal-tabs {
+    display: flex; gap: 6px; padding: 10px 16px; border-bottom: 1px solid rgba(34, 50, 77, .75);
+    background: rgba(5, 8, 15, .45); flex: none;
+  }
+  .tab-btn {
+    flex: 1 1 0; min-height: 38px; padding: 7px 8px; border-radius: 10px;
+    font-size: 13px; font-weight: 600; background: transparent; border-color: transparent; color: var(--muted);
+  }
+  .tab-btn[aria-selected=true] {
+    background: var(--card-high); border-color: rgba(108, 203, 255, .45); color: var(--ink);
+  }
+  .modal-body {
+    padding: 14px 16px 18px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    display: flex; flex-direction: column; gap: 13px;
+  }
+  .modal-body > section { display: flex; flex-direction: column; gap: 12px; }
+  .env-banner {
+    border-radius: 13px; padding: 10px 12px; font-size: 13px; line-height: 1.45;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .env-ok { background: rgba(61, 220, 132, .10); border: 1px solid rgba(61, 220, 132, .32); color: #ccf7de; }
+  .env-warn { background: rgba(255, 183, 77, .12); border: 1px solid rgba(255, 183, 77, .38); color: #ffe4bc; }
+  .env-info { background: rgba(108, 203, 255, .08); border: 1px solid rgba(108, 203, 255, .25); color: var(--muted); }
+  .env-banner strong { color: var(--ink); }
+  .env-banner button { min-height: 36px; padding: 6px 12px; font-size: 13px; border-radius: 10px; align-self: flex-start; }
+
+  .sub-pills { display: flex; gap: 6px; }
+  .pill-btn {
+    min-height: 34px; padding: 5px 12px; font-size: 12px; font-weight: 600; border-radius: 999px;
+    background: rgba(22, 34, 54, .6); border-color: var(--line); color: var(--muted);
+  }
+  .pill-btn[aria-pressed=true] { background: var(--blue); color: var(--on-blue); border-color: var(--blue); }
+
+  /* Visual Safari bar illustration */
+  .safari-demo {
+    background: #070c16; border: 1px solid var(--line); border-radius: 15px;
+    padding: 12px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .safari-demo-cap {
+    font-size: 12px; font-weight: 600; color: var(--cyan);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .safari-bar {
+    background: #141e30; border: 1px solid rgba(255, 255, 255, .14); border-radius: 12px;
+    padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    color: #8ea1be; font-size: 13px;
+  }
+  .safari-url {
+    flex: 1 1 auto; background: rgba(5, 8, 15, .65); border-radius: 8px;
+    padding: 5px 10px; font-size: 11px; color: var(--muted); text-align: center;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .safari-ic {
+    width: 30px; height: 30px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
+    flex: none;
+  }
+  .safari-ic svg { width: 17px; height: 17px; stroke: currentColor; }
+  .safari-ic.target {
+    background: var(--blue); color: var(--on-blue);
+    box-shadow: 0 0 0 3px rgba(47, 149, 255, .35), 0 0 14px rgba(108, 203, 255, .55);
+    animation: pulseRing 1.8s ease-in-out infinite;
+  }
+  @keyframes pulseRing {
+    0%, 100% { box-shadow: 0 0 0 3px rgba(47, 149, 255, .35), 0 0 12px rgba(108, 203, 255, .45); }
+    50% { box-shadow: 0 0 0 6px rgba(108, 203, 255, .18), 0 0 20px rgba(108, 203, 255, .75); }
+  }
+  .safari-pointer {
+    font-size: 12px; color: var(--ink); text-align: center; font-weight: 600;
+  }
+  .safari-pointer.right { text-align: right; padding-right: 10px; }
+  .safari-note { font-size: 12px; color: var(--muted); line-height: 1.45; }
+
+  .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .step {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: rgba(22, 34, 54, .48); border: 1px solid rgba(34, 50, 77, .85);
+    border-radius: 13px; padding: 10px 12px;
+  }
+  .step-num {
+    width: 24px; height: 24px; border-radius: 999px; flex: none;
+    background: rgba(47, 149, 255, .2); border: 1px solid rgba(108, 203, 255, .45);
+    color: var(--cyan); font-size: 12px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; margin-top: 1px;
+  }
+  .step-text { font-size: 13.5px; line-height: 1.48; color: var(--muted); }
+  .step-text strong { color: var(--ink); }
+  .inline-ic {
+    display: inline-flex; align-items: center; gap: 4px; vertical-align: -3px;
+    background: rgba(47, 149, 255, .18); border: 1px solid rgba(108, 203, 255, .4);
+    color: var(--ink); border-radius: 6px; padding: 1px 6px; font-size: 12px; font-weight: 700;
+  }
+  .inline-ic svg { width: 13px; height: 13px; stroke: var(--cyan); flex: none; }
+
+  .dl-box {
+    background: rgba(22, 34, 54, .55); border: 1px solid var(--line);
+    border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .dl-box h3 {
+    margin: 0; font-size: 14px; font-weight: 700; color: var(--ink);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .dl-box p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .dl-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+  .dl-row .btn-link, .dl-row button { flex: 1 1 150px; min-height: 42px; padding: 9px 12px; font-size: 13.5px; }
+  .dl-row svg { width: 17px; height: 17px; stroke: currentColor; flex: none; }
+
   @media (max-height: 500px) {
-    #start { padding: 12px 20px; }
-    .panel { width: min(100%, 560px); padding: 14px 18px; gap: 10px; }
-    .brand img { width: 34px; height: 34px; }
-    .brand h1 { font-size: 19px; }
-    button { min-height: 44px; padding: 10px 14px; }
+    #start { padding: 10px 18px; }
+    .panel { width: min(100%, 560px); padding: 12px 16px; gap: 8px; }
+    .brand img { width: 32px; height: 32px; }
+    .brand h1 { font-size: 18px; }
+    button, .btn-link { min-height: 42px; padding: 9px 14px; }
+    #installCard { padding: 9px 12px; gap: 6px; }
+    .mini-flow { display: none; }
+    .install-actions button, .install-actions .btn-link { min-height: 36px; padding: 6px 10px; }
   }
 
   #scanner {
@@ -140,6 +318,7 @@
   <button id="mute" aria-pressed="false">Tắt tiếng</button>
   <label id="displaysLabel" hidden>Màn hình <select id="displays"></select></label>
   <label id="scaleLabel" hidden>Cỡ chữ <select id="scale"></select></label>
+  <button id="installMenu" type="button">Cài / Tải app</button>
   <button id="leave">Ngắt kết nối</button>
 </div>
 <div id="start">
@@ -160,7 +339,168 @@
         <span id="scanLabel">Quét mã QR</span>
       </button>
     </div>
-    <p id="tip" hidden></p>
+    <div id="installCard" hidden>
+      <div class="install-head">
+        <div class="install-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/>
+          </svg>
+          <span id="installCardTitle">Cài đặt &amp; Tải ứng dụng</span>
+        </div>
+        <span id="installBadge" class="install-badge"></span>
+      </div>
+      <p id="installSummary"></p>
+      <div id="safariMiniFlow" class="mini-flow" hidden>
+        <span class="mini-chip">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+          Chia sẻ
+        </span>
+        <span class="mini-arrow">→</span>
+        <span class="mini-chip">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>
+          Thêm vào MH chính
+        </span>
+        <span class="mini-arrow">→</span>
+        <span class="mini-chip">Thêm</span>
+      </div>
+      <div class="install-actions">
+        <a id="cardDirectDl" class="btn-link btn-primary-dl" href="#" target="_blank" rel="noopener" hidden></a>
+        <button id="cardPwaBtn" class="btn-accent" type="button" hidden>Cài bản web ngay</button>
+        <button id="openInstallGuide" class="btn-accent" type="button">Xem hướng dẫn chi tiết</button>
+      </div>
+    </div>
+    <button id="installSubtle" type="button" hidden>Tải app Windows / Android &amp; Hướng dẫn</button>
+  </div>
+</div>
+<div id="installModal" role="dialog" aria-modal="true" aria-labelledby="installModalTitle" hidden>
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h2 id="installModalTitle">Tải &amp; cài đặt SideView</h2>
+      <button id="closeInstallModal" class="modal-close" type="button" aria-label="Đóng">✕</button>
+    </div>
+    <div class="modal-tabs" role="tablist" aria-label="Chọn thiết bị">
+      <button class="tab-btn" type="button" role="tab" data-tab="ios" aria-selected="false">iPhone / iPad</button>
+      <button class="tab-btn" type="button" role="tab" data-tab="android" aria-selected="false">Android</button>
+      <button class="tab-btn" type="button" role="tab" data-tab="windows" aria-selected="false">Windows (PC)</button>
+    </div>
+    <div class="modal-body">
+      <section id="tab-ios" role="tabpanel" hidden>
+        <div id="iosEnvBanner" class="env-banner env-info"></div>
+        <div class="sub-pills" aria-label="Chọn máy Apple">
+          <button id="pickIphone" class="pill-btn" type="button" aria-pressed="true">iPhone (Safari)</button>
+          <button id="pickIpad" class="pill-btn" type="button" aria-pressed="false">iPad (Safari)</button>
+        </div>
+        <div id="safariDemoIphone" class="safari-demo">
+          <div class="safari-demo-cap"><span>Vị trí nút bấm trên Safari iPhone</span><span>Thanh dưới màn hình</span></div>
+          <div class="safari-bar" aria-hidden="true">
+            <span class="safari-ic">‹</span>
+            <span class="safari-ic">›</span>
+            <span class="safari-ic target" title="Nút Chia sẻ">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+            </span>
+            <span class="safari-ic">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            </span>
+            <span class="safari-ic">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="11" height="11" rx="2"/><path d="M9 19h9a2 2 0 0 0 2-2V9"/></svg>
+            </span>
+          </div>
+          <div class="safari-pointer">▲ Bấm biểu tượng Chia sẻ ở chính giữa thanh dưới</div>
+          <div class="safari-note">
+            <strong>Lưu ý:</strong> Nếu thanh Safari thu gọn chỉ hiện dấu <strong>•••</strong> ở góc dưới bên phải, hãy bấm <strong>•••</strong> trước rồi chọn <strong>Chia sẻ</strong>. Nếu đang xoay ngang, nút Chia sẻ nằm ở thanh phía trên.
+          </div>
+        </div>
+        <div id="safariDemoIpad" class="safari-demo" hidden>
+          <div class="safari-demo-cap"><span>Vị trí nút bấm trên Safari iPad</span><span>Góc trên bên phải</span></div>
+          <div class="safari-bar" aria-hidden="true">
+            <span class="safari-ic">‹</span>
+            <span class="safari-ic">›</span>
+            <span class="safari-url">sideview / app</span>
+            <span class="safari-ic target" title="Nút Chia sẻ">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+            </span>
+            <span class="safari-ic">+</span>
+            <span class="safari-ic">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="11" height="11" rx="2"/><path d="M9 19h9a2 2 0 0 0 2-2V9"/></svg>
+            </span>
+          </div>
+          <div class="safari-pointer right">▲ Bấm nút Chia sẻ ở góc trên bên phải thanh địa chỉ</div>
+        </div>
+        <ol class="steps">
+          <li class="step">
+            <span class="step-num">1</span>
+            <div class="step-text"><strong>Mở trang này bằng Safari.</strong> Trên iPhone/iPad, SideView cài trực tiếp từ Safari (không cần App Store). Nếu bạn vừa quét mã bằng Zalo, Messenger hay Chrome, hãy chọn <strong>Mở trong Safari</strong> trước.</div>
+          </li>
+          <li class="step">
+            <span class="step-num">2</span>
+            <div class="step-text">Chạm nút
+              <span class="inline-ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg> Chia sẻ</span>
+              (ô vuông có mũi tên hướng lên) theo vị trí ở hình trên.
+            </div>
+          </li>
+          <li class="step">
+            <span class="step-num">3</span>
+            <div class="step-text"><strong>Cuộn xuống dưới</strong> trong bảng Chia sẻ và chạm
+              <span class="inline-ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg> Thêm vào MH chính</span>
+              <em>(Add to Home Screen)</em>. Nếu chưa thấy, bấm <strong>Xem thêm</strong> <em>(More)</em>.
+            </div>
+          </li>
+          <li class="step">
+            <span class="step-num">4</span>
+            <div class="step-text">Bật <strong>Mở dưới dạng ứng dụng web</strong> (nếu iOS hiển thị), rồi bấm <strong>Thêm</strong> <em>(Add)</em> ở góc trên bên phải. Sau đó mở biểu tượng <strong>SideView</strong> ngoài Màn hình chính để dùng <strong>toàn màn hình</strong> và không cần quét lại mã QR.</div>
+          </li>
+        </ol>
+      </section>
+
+      <section id="tab-android" role="tabpanel" hidden>
+        <div class="dl-box">
+          <h3><span>Cách 1: Tải ứng dụng Android (APK)</span><span class="install-badge">Khuyên dùng</span></h3>
+          <p>App cài đặt hỗ trợ <strong>cáp USB</strong>, độ trễ thấp hơn, chiếu ngược màn hình điện thoại lên máy tính và tự cập nhật (Android 7.1+).</p>
+          <div class="dl-row">
+            <a class="btn-link btn-primary-dl" href="https://github.com/anhtu1012/SideView-releases/releases/latest/download/SideView.apk" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
+              Tải SideView.apk
+            </a>
+          </div>
+          <ol class="steps">
+            <li class="step"><span class="step-num">1</span><div class="step-text">Bấm <strong>Tải SideView.apk</strong> ở trên để tải bộ cài từ GitHub chính thức.</div></li>
+            <li class="step"><span class="step-num">2</span><div class="step-text">Mở file <strong>SideView.apk</strong> vừa tải ở thanh thông báo hoặc mục <strong>Tệp đã tải xuống</strong>.</div></li>
+            <li class="step"><span class="step-num">3</span><div class="step-text">Nếu Android hỏi bảo mật, bật <strong>Cho phép từ nguồn này</strong> rồi bấm <strong>Cài đặt</strong>.</div></li>
+          </ol>
+        </div>
+        <div class="dl-box">
+          <h3><span>Cách 2: Cài nhanh bản web (không tải APK)</span></h3>
+          <p>Tạo biểu tượng SideView trên Màn hình chính trực tiếp từ trình duyệt Chrome / Edge.</p>
+          <div id="modalPwaWrap" class="dl-row" hidden>
+            <button id="modalPwaBtn" class="btn-accent" type="button">Cài bản web lên Màn hình chính ngay</button>
+          </div>
+          <ol class="steps">
+            <li class="step"><span class="step-num">1</span><div class="step-text">Trên Chrome, chạm biểu tượng <span class="inline-ic">⋮</span> (3 chấm) ở <strong>góc trên bên phải</strong> màn hình.</div></li>
+            <li class="step"><span class="step-num">2</span><div class="step-text">Chọn <strong>Cài đặt ứng dụng</strong> <em>(Install app)</em> hoặc <strong>Thêm vào màn hình chính</strong>.</div></li>
+            <li class="step"><span class="step-num">3</span><div class="step-text">Bấm <strong>Cài đặt / Thêm</strong> để hoàn tất.</div></li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="tab-windows" role="tabpanel" hidden>
+        <div class="dl-box">
+          <h3><span>SideView cho máy tính Windows</span><span class="install-badge">Win 10 / 11 64-bit</span></h3>
+          <p>Cần cài SideView trên máy tính Windows trước để phát màn hình phụ sang điện thoại / máy tính bảng.</p>
+          <div class="dl-row">
+            <a class="btn-link btn-primary-dl" href="https://github.com/anhtu1012/SideView-releases/releases/latest/download/SideView-windows-x64-setup.exe" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
+              Tải bản Windows (.exe)
+            </a>
+            <a class="btn-link btn-quiet" href="https://github.com/anhtu1012/SideView-releases/releases/latest" target="_blank" rel="noopener">Trang tải GitHub</a>
+          </div>
+          <ol class="steps">
+            <li class="step"><span class="step-num">1</span><div class="step-text">Chạy <strong>SideView-windows-x64-setup.exe</strong>. Nếu Windows SmartScreen cảnh báo, bấm <strong>More info → Run anyway</strong>.</div></li>
+            <li class="step"><span class="step-num">2</span><div class="step-text">Giữ dấu tích ở <strong>Install the virtual display driver</strong> để tạo màn hình phụ thật.</div></li>
+            <li class="step"><span class="step-num">3</span><div class="step-text">Mở SideView trên máy tính → mục <strong>Không cần cài app</strong> → bấm <strong>Hiện mã QR</strong> rồi quét trên điện thoại.</div></li>
+          </ol>
+        </div>
+      </section>
+    </div>
   </div>
 </div>
 <div id="scanner" role="dialog" aria-label="Quét mã QR" hidden>

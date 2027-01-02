@@ -4,6 +4,7 @@ import { DownloadButtons, Downloads } from '../components/Downloads.tsx';
 import { Highlights } from '../components/Highlights.tsx';
 import { Notes } from '../components/Notes.tsx';
 import { QrCode } from '../components/QrCode.tsx';
+import { SafariGuide } from '../components/SafariGuide.tsx';
 import { Text } from '../components/Text.tsx';
 import { content, type Lang } from '../content.ts';
 import { usePlatform } from '../lib/device.ts';
@@ -41,6 +42,7 @@ export function Home({ lang }: { lang: Lang }) {
           <nav aria-label={text.nav.main}>
             <a href="#features">{text.nav.features}</a>
             <a href="#install">{text.nav.install}</a>
+            <a href="#web-app">{text.nav.web}</a>
             <a href="#news">{text.nav.news}</a>
           </nav>
           <a className="language" href={lang === 'en' ? base : `${base}en/`} lang={lang === 'en' ? 'vi' : 'en'} title={text.otherLanguage.title}>
@@ -108,6 +110,7 @@ export function Home({ lang }: { lang: Lang }) {
                 </div>
               )}
             </div>
+            <SafariGuide web={install.web} />
             <div className="install-part install-connect">
               <h3>{install.connect.title}</h3>
               <Steps items={install.connect.steps} />
@@ -161,6 +164,7 @@ export function Home({ lang }: { lang: Lang }) {
       <footer className="wrap">
         <p>SideView. {text.footer.note}</p>
         <ul>
+          <li><a href={`${base}app/`}>{text.footer.webApp}</a></li>
           <li><a href={RELEASES_PAGE}>{text.footer.releases}</a></li>
           <li><a href={latestFile('SHA256SUMS.txt')}>{text.footer.checksums}</a></li>
           <li><a href={`${base}font-licenses.txt`}>{text.footer.fonts}</a></li>

@@ -2,9 +2,10 @@
  * Every word on the site, in both languages. `**bold**`, `code` and [links](https://…) work in the longer texts.
  * Facts come from the README and changelog of SideView. The newest version is never written here: it comes from GitHub.
  */
-import { FILES, latestFile } from '../site.config.ts';
+import { FILES, latestFile, SITE_URL } from '../site.config.ts';
 
 const fileLink = (name: string) => `[${name}](${latestFile(name)})`;
+const webUrl = `${SITE_URL}app/`;
 
 type Feature = [name: string, detail: string];
 
@@ -14,7 +15,7 @@ const vi = {
     description:
       'Dùng iPhone, iPad, điện thoại hay máy tính bảng Android làm màn hình phụ, màn hình cảm ứng và trackpad cho máy tính Windows — qua ứng dụng Android hoặc ngay trên trình duyệt bằng mã QR.',
   },
-  nav: { download: 'Tải về', features: 'Tính năng', install: 'Cài đặt', news: 'Có gì mới', main: 'Các phần của trang' },
+  nav: { download: 'Tải về', features: 'Tính năng', install: 'Cài đặt', web: 'Bản Web', news: 'Có gì mới', main: 'Các phần của trang' },
   otherLanguage: { label: 'English', title: 'Read this page in English' },
   hero: {
     title: 'Màn\u00a0hình thứ\u00a0ba nằm\u00a0ngay trong\u00a0túi\u00a0bạn',
@@ -24,6 +25,7 @@ const vi = {
   download: {
     windows: { label: 'Tải cho Windows', needs: 'Windows 10/11, 64-bit' },
     android: { label: 'Tải cho Android', needs: 'Android 7.1 trở lên' },
+    web: { label: 'Mở bản Web (iPhone, iPad)', needs: 'Safari, Chrome · không cần cài app' },
     yours: 'Hợp với máy này',
   },
   version: {
@@ -99,7 +101,7 @@ const vi = {
       },
     },
     android: {
-      title: 'Trên điện thoại, máy tính bảng',
+      title: 'Trên Android (file APK)',
       steps: [
         `Tải ${fileLink(FILES.android)}, rồi mở file vừa tải.`,
         'Khi Android hỏi, cho phép cài ứng dụng từ nguồn này, rồi quay lại và chọn **Cài đặt**.',
@@ -110,6 +112,31 @@ const vi = {
       },
       qr: 'Quét mã này để mở trang trên điện thoại.',
       onPhone: 'Trên máy tính, mở địa chỉ này để tải bản Windows:',
+    },
+    web: {
+      title: 'Trên iPhone, iPad & bản Web (Safari)',
+      lead: 'Trên iPhone và iPad, SideView không cần tải trên App Store — bạn mở trực tiếp bản Web bằng **Safari** rồi thêm ra Màn hình chính để dùng toàn màn hình như ứng dụng thật.',
+      openButton: 'Mở bản Web SideView',
+      addressLabel: 'Địa chỉ bản Web:',
+      pickLabel: 'Chọn thiết bị Apple',
+      iphoneTab: 'iPhone (Safari)',
+      ipadTab: 'iPad (Safari)',
+      iphoneCaption: 'Safari iPhone',
+      iphoneWhere: 'Thanh dưới màn hình',
+      iphonePointer: '▲ Bấm biểu tượng Chia sẻ ở chính giữa thanh dưới',
+      iphoneCompactNote:
+        'Lưu ý: Nếu thanh Safari thu gọn chỉ hiện dấu **•••** ở góc dưới bên phải, hãy bấm **•••** trước rồi chọn **Chia sẻ**. Khi xoay ngang màn hình, nút Chia sẻ nằm ở thanh phía trên.',
+      ipadCaption: 'Safari iPad',
+      ipadWhere: 'Góc trên bên phải',
+      ipadPointer: '▲ Bấm nút Chia sẻ ở góc trên bên phải thanh địa chỉ',
+      steps: [
+        `Mở [bản Web SideView](${webUrl}) bằng **Safari** (hoặc quét mã QR trong mục **Không cần cài app → Hiện mã QR** trên SideView Windows). Nếu lỡ mở bằng Zalo, Messenger, Facebook hay Chrome, hãy chọn **Mở trong Safari** trước.`,
+        'Chạm nút **Chia sẻ** (ô vuông có mũi tên hướng lên) theo đúng vị trí minh họa bên cạnh.',
+        '**Cuộn xuống dưới** trong bảng Chia sẻ và chọn **Thêm vào MH chính** (Add to Home Screen — biểu tượng ô vuông có dấu `+`). Nếu chưa thấy, bấm **Xem thêm** (More).',
+        'Bấm **Thêm** (Add) ở góc trên bên phải, sau đó mở biểu tượng **SideView** ngoài Màn hình chính để hình phủ kín toàn màn hình và không cần quét lại mã QR.',
+      ],
+      androidWeb:
+        'Dùng bản Web trên Android (không cài APK): mở trên **Chrome**, chạm dấu **⋮** ở góc trên bên phải → chọn **Cài đặt ứng dụng** hoặc **Thêm vào màn hình chính**.',
     },
     connect: {
       title: 'Kết nối lần đầu',
@@ -140,6 +167,7 @@ const vi = {
   },
   footer: {
     note: 'Trang này không theo dõi người xem.',
+    webApp: 'Mở bản Web',
     checksums: 'Mã kiểm tra file (SHA-256)',
     releases: 'Các bản phát hành',
     fonts: 'Giấy phép phông chữ',
@@ -154,7 +182,7 @@ const en: Content = {
     description:
       'Use an iPhone, iPad, or Android phone or tablet as a second screen, touch screen and trackpad for your Windows PC — with the Android app or straight from the browser via QR code.',
   },
-  nav: { download: 'Download', features: 'Features', install: 'Install', news: 'What’s new', main: 'Parts of this page' },
+  nav: { download: 'Download', features: 'Features', install: 'Install', web: 'Web app', news: 'What’s new', main: 'Parts of this page' },
   otherLanguage: { label: 'Tiếng Việt', title: 'Xem trang này bằng tiếng Việt' },
   hero: {
     title: 'Your third\u00a0screen is already in\u00a0your\u00a0pocket',
@@ -164,6 +192,7 @@ const en: Content = {
   download: {
     windows: { label: 'Download for Windows', needs: 'Windows 10/11, 64-bit' },
     android: { label: 'Download for Android', needs: 'Android 7.1 or newer' },
+    web: { label: 'Open Web App (iPhone, iPad)', needs: 'Safari, Chrome · no app needed' },
     yours: 'Fits this device',
   },
   version: {
@@ -239,7 +268,7 @@ const en: Content = {
       },
     },
     android: {
-      title: 'On the phone or tablet',
+      title: 'On Android (APK)',
       steps: [
         `Download ${fileLink(FILES.android)}, then open the file.`,
         'When Android asks, allow installing apps from this source, then go back and choose **Install**.',
@@ -250,6 +279,31 @@ const en: Content = {
       },
       qr: 'Scan this code to open the page on your phone.',
       onPhone: 'On the PC, open this address to get the Windows version:',
+    },
+    web: {
+      title: 'On iPhone, iPad & Web (Safari)',
+      lead: 'On iPhone and iPad, SideView needs no App Store download — open the Web app in **Safari** and add it to your Home Screen for full-screen, app-like use.',
+      openButton: 'Open SideView Web App',
+      addressLabel: 'Web app address:',
+      pickLabel: 'Choose Apple device',
+      iphoneTab: 'iPhone (Safari)',
+      ipadTab: 'iPad (Safari)',
+      iphoneCaption: 'iPhone Safari',
+      iphoneWhere: 'Bottom toolbar',
+      iphonePointer: '▲ Tap the Share icon in the center of the bottom bar',
+      iphoneCompactNote:
+        'Tip: If Safari’s compact bar only shows **•••** at the bottom-right, tap **•••** first and choose **Share**. In landscape mode, Share is in the top bar.',
+      ipadCaption: 'iPad Safari',
+      ipadWhere: 'Top-right corner',
+      ipadPointer: '▲ Tap the Share icon at the top-right of the address bar',
+      steps: [
+        `Open the [SideView Web App](${webUrl}) in **Safari** (or scan the QR code from **Without an app → Show the QR code** in Windows SideView). If it opened inside Messenger, Facebook, Zalo or Chrome, choose **Open in Safari** first.`,
+        'Tap the **Share** button (square with an upward arrow) shown in the diagram alongside.',
+        '**Scroll down** the Share sheet and tap **Add to Home Screen** (square with a `+` icon). If you don’t see it, tap **More** first.',
+        'Tap **Add** at the top-right, then open the **SideView** icon from your Home Screen for full-screen display without scanning the QR code again.',
+      ],
+      androidWeb:
+        'Using the Web app on Android (without APK): open in **Chrome**, tap **⋮** at the top-right → choose **Install app** or **Add to Home screen**.',
     },
     connect: {
       title: 'Connect for the first time',
@@ -280,6 +334,7 @@ const en: Content = {
   },
   footer: {
     note: 'This page does not track visitors.',
+    webApp: 'Open Web App',
     checksums: 'File checksums (SHA-256)',
     releases: 'All releases',
     fonts: 'Font licenses',

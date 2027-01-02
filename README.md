@@ -1,6 +1,6 @@
 # SideView
 
-Biến điện thoại, máy tính bảng Android thành màn hình phụ cho máy tính Windows.
+Biến điện thoại, máy tính bảng thành màn hình phụ cho máy tính Windows — qua ứng dụng Android hoặc ngay trên trình duyệt của iPhone, iPad và Android.
 
 **[Xem giới thiệu và tải SideView](https://anhtu1012.github.io/SideView-releases/)**
 
@@ -8,6 +8,7 @@ Biến điện thoại, máy tính bảng Android thành màn hình phụ cho m�
 |---|---|
 | Máy tính Windows 10/11, 64-bit | [SideView-windows-x64-setup.exe](https://github.com/anhtu1012/SideView-releases/releases/latest/download/SideView-windows-x64-setup.exe) |
 | Android 7.1 trở lên | [SideView.apk](https://github.com/anhtu1012/SideView-releases/releases/latest/download/SideView.apk) |
+| iPhone, iPad, Android (không cần cài app) | Quét mã QR từ SideView trên Windows |
 
 Các bản trước và ghi chú của từng bản: [Releases](https://github.com/anhtu1012/SideView-releases/releases).
 

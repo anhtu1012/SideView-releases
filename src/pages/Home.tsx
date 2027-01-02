@@ -112,6 +112,7 @@ export function Home({ lang }: { lang: Lang }) {
               <h3>{install.connect.title}</h3>
               <Steps items={install.connect.steps} />
               <p className="usb"><Text>{install.connect.usb}</Text></p>
+              <p className="usb"><Text>{install.connect.browser}</Text></p>
             </div>
           </div>
           <div className="old">

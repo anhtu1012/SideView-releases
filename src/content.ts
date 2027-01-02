@@ -10,16 +10,16 @@ type Feature = [name: string, detail: string];
 
 const vi = {
   meta: {
-    title: 'SideView: biến điện thoại Android thành màn hình phụ cho Windows',
+    title: 'SideView: biến điện thoại, máy tính bảng thành màn hình phụ cho Windows',
     description:
-      'Dùng điện thoại, máy tính bảng Android làm màn hình phụ, màn hình cảm ứng và trackpad cho máy tính Windows, qua Wi-Fi hoặc cáp USB.',
+      'Dùng iPhone, iPad, điện thoại hay máy tính bảng Android làm màn hình phụ, màn hình cảm ứng và trackpad cho máy tính Windows — qua ứng dụng Android hoặc ngay trên trình duyệt bằng mã QR.',
   },
   nav: { download: 'Tải về', features: 'Tính năng', install: 'Cài đặt', news: 'Có gì mới', main: 'Các phần của trang' },
   otherLanguage: { label: 'English', title: 'Read this page in English' },
   hero: {
     title: 'Màn\u00a0hình thứ\u00a0ba nằm\u00a0ngay trong\u00a0túi\u00a0bạn',
-    lead: 'SideView biến điện thoại, máy tính bảng Android thành màn hình cho máy tính Windows. Mở rộng để có thêm chỗ, hoặc nhân đôi đúng màn hình bạn chọn, qua Wi-Fi hay cáp USB.',
-    both: 'Cần cài cả hai: một bản trên máy tính, một bản trên điện thoại. Không cần tạo tài khoản.',
+    lead: 'SideView biến iPhone, iPad và điện thoại, máy tính bảng Android thành màn hình cho máy tính Windows. Mở rộng để có thêm chỗ, hoặc nhân đôi đúng màn hình bạn chọn, qua Wi-Fi, cáp USB hoặc ngay trên trình duyệt.',
+    both: 'Cài trên Windows; dùng ứng dụng trên Android để có đầy đủ tính năng, hoặc quét mã QR bằng trình duyệt trên iPhone, iPad và Android mà không cần cài app. Không cần tạo tài khoản.',
   },
   download: {
     windows: { label: 'Tải cho Windows', needs: 'Windows 10/11, 64-bit' },
@@ -69,6 +69,8 @@ const vi = {
   more: {
     title: 'Dùng lâu mới thấy thích',
     items: [
+      ['Không cần cài app trên iPhone, iPad', 'Quét mã QR từ SideView trên Windows để kết nối ngay trong Safari hoặc Chrome — hỗ trợ 60 Hz, âm thanh nền, chế độ chuột, bút và clipboard hai chiều.'],
+      ['Chiếu điện thoại lên máy tính', 'Xem màn hình điện thoại trong một cửa sổ riêng trên Windows, nghe âm thanh và điều khiển bằng chuột, bàn phím của máy tính.'],
       ['Nét và mượt', 'Hình đúng độ phân giải của thiết bị, tối đa 120 Hz, độ trễ thấp.'],
       ['Tự nối lại', 'Mất sóng, SideView tự nối lại trong 3 phút. Mạng chậm, SideView tự giảm chất lượng để hình không bị trễ dồn.'],
       ['Bút và bàn phím', 'Vẽ bằng bút có lực nhấn, gõ bằng bàn phím rời hoặc bàn phím trên màn hình.'],
@@ -79,7 +81,7 @@ const vi = {
   },
   tryIt: {
     title: 'Lấy điện thoại ra thử ngay',
-    text: 'Cài trên máy tính và điện thoại, so mã 6 số một lần, rồi kéo cửa sổ đầu tiên sang.',
+    text: 'Cài trên máy tính, rồi kết nối qua ứng dụng Android hoặc quét mã QR trên trình duyệt iPhone, iPad để kéo cửa sổ đầu tiên sang.',
   },
   install: {
     title: 'Cài đặt',
@@ -118,6 +120,7 @@ const vi = {
         'Kéo cửa sổ sang màn hình mới.',
       ],
       usb: 'Dùng cáp USB: bật **Gỡ lỗi USB** trong Tùy chọn nhà phát triển trên điện thoại, cắm cáp, rồi cho phép máy tính này.',
+      browser: 'Dùng trên iPhone, iPad hoặc không cần cài app: trong SideView trên Windows, bấm **Hiện mã QR** ở mục **Không cần cài app**, rồi dùng camera quét mã trên cùng mạng Wi-Fi.',
     },
     old: {
       title: 'Đang dùng SideView cũ hơn 0.2.24 trên điện thoại?',
@@ -147,16 +150,16 @@ export type Content = typeof vi;
 
 const en: Content = {
   meta: {
-    title: 'SideView: turn your Android phone into a second screen for Windows',
+    title: 'SideView: turn your phone or tablet into a second screen for Windows',
     description:
-      'Use an Android phone or tablet as a second screen, touch screen and trackpad for your Windows PC, over Wi-Fi or USB.',
+      'Use an iPhone, iPad, or Android phone or tablet as a second screen, touch screen and trackpad for your Windows PC — with the Android app or straight from the browser via QR code.',
   },
   nav: { download: 'Download', features: 'Features', install: 'Install', news: 'What’s new', main: 'Parts of this page' },
   otherLanguage: { label: 'Tiếng Việt', title: 'Xem trang này bằng tiếng Việt' },
   hero: {
     title: 'Your third\u00a0screen is already in\u00a0your\u00a0pocket',
-    lead: 'SideView turns Android phones and tablets into screens for your Windows PC. Extend for more room, or duplicate exactly the monitor you choose, over Wi-Fi or a USB cable.',
-    both: 'You need both: one on the PC, one on the phone. No account needed.',
+    lead: 'SideView turns iPhones, iPads, and Android phones and tablets into screens for your Windows PC. Extend for more room, or duplicate exactly the monitor you choose, over Wi-Fi, a USB cable, or right in the browser.',
+    both: 'Install on Windows; add the Android app for the full set of features, or scan the QR code in the browser on iPhone, iPad or Android without installing an app. No account needed.',
   },
   download: {
     windows: { label: 'Download for Windows', needs: 'Windows 10/11, 64-bit' },
@@ -206,6 +209,8 @@ const en: Content = {
   more: {
     title: 'The things you notice later',
     items: [
+      ['No app needed on iPhone & iPad', 'Scan the QR code in Windows SideView to connect right from Safari or Chrome — with 60 Hz video, background audio, trackpad mode, pen and two-way clipboard.'],
+      ['Show your phone on the PC', 'View your phone’s screen in a window on Windows, hear its audio, and control it with your PC’s mouse and keyboard.'],
       ['Sharp and smooth', 'The picture matches the device’s resolution, at up to 120 Hz, with low latency.'],
       ['Reconnects by itself', 'If the signal drops, SideView keeps trying for 3 minutes. On a slow network it lowers the picture quality so the picture does not fall behind.'],
       ['Pen and keyboard', 'Draw with a pressure-sensitive pen, type on a hardware or on-screen keyboard.'],
@@ -216,7 +221,7 @@ const en: Content = {
   },
   tryIt: {
     title: 'Take out your phone and try it',
-    text: 'Install it on the PC and the phone, compare a 6-digit code once, then drag your first window across.',
+    text: 'Install it on the PC, then connect with the Android app or scan the QR code in the browser on iPhone or iPad to drag your first window across.',
   },
   install: {
     title: 'Install',
@@ -255,6 +260,7 @@ const en: Content = {
         'Drag a window to the new screen.',
       ],
       usb: 'With a USB cable: turn on **USB debugging** in the phone’s Developer options, plug in the cable, then allow this computer.',
+      browser: 'On iPhone, iPad, or without installing an app: in Windows SideView, click **Show the QR code** under **Without an app**, then scan it with the camera on the same Wi-Fi network.',
     },
     old: {
       title: 'Using SideView older than 0.2.24 on your phone?',

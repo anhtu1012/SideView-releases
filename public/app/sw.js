@@ -4,7 +4,8 @@ const copy = () => caches.open('sideview');
 addEventListener('install', e => { skipWaiting(); e.waitUntil(copy().then(c => c.addAll(FILES))); });
 addEventListener('activate', e => e.waitUntil(clients.claim()));
 addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
   // The copy at once, and a newer one for the next time.
   e.respondWith(copy().then(async c => {
     const saved = await c.match(e.request, { ignoreSearch: true });

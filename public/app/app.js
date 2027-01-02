@@ -15,11 +15,20 @@ const ua = navigator.userAgent;
 const android = /Android/i.test(ua), iphone = /iPhone|iPod/i.test(ua);
 const ipad = !iphone && (/iPad/i.test(ua) || (navigator.maxTouchPoints > 1 && /Mac/.test(ua)));
 const ios = iphone || ipad;
+const desktop = !android && !ios;
 const iosChrome = ios && /CriOS/i.test(ua);
 const iosSafari = ios && /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA|FBAN|FBAV|Instagram|Zalo|Line|TikTok|Messenger|MicroMessenger/i.test(ua);
 const isTablet = () => Math.min(screen.width, screen.height) >= 600;
-const device = () => android ? (isTablet() ? 'Máy tính bảng Android' : 'Điện thoại Android')
-  : iphone ? 'iPhone' : ipad ? 'iPad' : 'Trình duyệt';
+const device = () => {
+  if (android) return isTablet() ? 'Máy tính bảng Android' : 'Điện thoại Android';
+  if (iphone) return 'iPhone';
+  if (ipad) return 'iPad';
+  if (/Windows/i.test(ua)) return 'Laptop Windows';
+  if (/Mac/i.test(ua)) return 'Mac';
+  if (/CrOS/i.test(ua)) return 'Chromebook';
+  if (/Linux/i.test(ua)) return 'Laptop Linux';
+  return 'Trình duyệt';
+};
 const asApp = () => !!navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
 
 // ---- messages
@@ -158,8 +167,9 @@ function status(text) {
   $('start').hidden = connected; $('open').hidden = !connected;
   $('connect').hidden = !ended || !link;
   $('scan').hidden = connected;
+  $('manualBtn').hidden = connected;
   $('scanLabel').textContent = link ? 'Quét mã QR mới' : 'Quét mã QR';
-  if (connected) closeScanner();
+  if (connected) { closeScanner(); setManualOpen(false); }
   if (!connected) $('menu').hidden = true;
   updateInstallUi();
 }
@@ -191,8 +201,49 @@ function received(data) {
   (handlers[type] || (() => {}))(f);
 }
 
-/** A phone stays in landscape: the virtual display of the computer has these sizes. */
+/** Physical screen size on a laptop/desktop, capped to 2560x1600 with even edges. */
+function desktopAutoSize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  let w = Math.round(screen.width * dpr), h = Math.round(screen.height * dpr);
+  if (!w || !h) return [1920, 1080];
+  const scale = Math.min(1, 2560 / w, 1600 / h);
+  w = Math.max(640, Math.round(w * scale / 2) * 2);
+  h = Math.max(360, Math.round(h * scale / 2) * 2);
+  return [w, h];
+}
+
+const DESKTOP_RESOLUTIONS = [
+  ['1920x1080', '1920×1080 (Full HD)'],
+  ['1920x1200', '1920×1200 (16:10)'],
+  ['2560x1440', '2560×1440 (2K)'],
+  ['2560x1600', '2560×1600 (2K 16:10)'],
+  ['1600x900', '1600×900'],
+  ['1366x768', '1366×768 (HD)'],
+  ['1280x720', '1280×720 (Nhẹ mạng)'],
+];
+let chosenResolution = localStorage.getItem('resolution') || 'auto';
+
+function initDesktopMenu() {
+  if (desktop && !(navigator.maxTouchPoints > 0)) $('touchMode').hidden = true;
+  updateFullscreenUi();
+  if (!desktop) return;
+  const list = $('resolution');
+  const [aw, ah] = desktopAutoSize();
+  list.replaceChildren(new Option(`Tự động (${aw}×${ah})`, 'auto', false, chosenResolution === 'auto'));
+  for (const [val, label] of DESKTOP_RESOLUTIONS) {
+    list.add(new Option(label, val, false, chosenResolution === val));
+  }
+  if (list.selectedIndex < 0) { chosenResolution = 'auto'; list.value = 'auto'; }
+  $('resLabel').hidden = false;
+}
+
+/** Phones stay in 16:9 / 21:9 landscape; laptops/desktops match their own screen or selected preset. */
 function streamSize() {
+  if (desktop) {
+    const m = /^(\d+)x(\d+)$/.exec(chosenResolution);
+    if (m) return [+m[1], +m[2]];
+    return desktopAutoSize();
+  }
   const long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height);
   return long > 2 * short ? [2340, 1080] : [1920, 1080];
 }
@@ -635,8 +686,31 @@ function copyOldWay(text) {
   if (!ok) throw new Error('copy');
 }
 $('displays').onchange = e => { wanted = { chosen: 1, display: e.target.value }; askForStream(); };
+$('resolution').onchange = e => {
+  chosenResolution = e.target.value || 'auto';
+  localStorage.setItem('resolution', chosenResolution);
+  if (connected) askForStream();
+};
 $('scale').onchange = e => send(CONTROL, M.DISPLAY_SCALE, body().u16(+e.target.value).u16(0));
 $('leave').onclick = leave;
+
+function updateFullscreenUi() {
+  const btn = $('fullscreen');
+  const canFs = !!document.documentElement.requestFullscreen && !asApp();
+  btn.hidden = !canFs;
+  const active = !!document.fullscreenElement;
+  btn.setAttribute('aria-pressed', String(active));
+  btn.textContent = active ? 'Thoát toàn màn hình' : 'Toàn màn hình';
+}
+$('fullscreen').onclick = async () => {
+  $('menu').hidden = true;
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+  } catch {}
+  updateFullscreenUi();
+};
+document.addEventListener('fullscreenchange', updateFullscreenUi);
 
 /** The other way round: this device's screen in a window on the computer (PROTOCOL.md 5.6). */
 $('share').onclick = async () => {
@@ -741,10 +815,136 @@ function applyScannedCode(raw) {
     return false;
   }
   closeScanner();
+  connectWithHash(hash);
+  return true;
+}
+
+function connectWithHash(hash) {
+  setManualError('');
+  setManualOpen(false);
   history.replaceState(null, '', '#' + hash);
   link = readLink();
   openSpeaker(); fillScreen(); retry = 0; connect().catch(fail);
-  return true;
+}
+
+// ---- manual connection (6-digit PIN over LAN HTTP, pasted link, or LAN IP)
+
+let localPinAvailable = false;
+
+function setManualError(msg) {
+  const el = $('manualError');
+  el.textContent = msg || '';
+  el.hidden = !msg;
+}
+
+function setManualOpen(open) {
+  $('manualCard').hidden = !open;
+  $('manualBtn').setAttribute('aria-expanded', String(!!open));
+  if (!open) setManualError('');
+}
+
+/** Parses an IPv4 / .local / localhost address (with optional port, default 47821) into an http:// URL. */
+function parseManualAddress(raw) {
+  let text = String(raw || '').trim();
+  if (!text || /\s/.test(text)) return null;
+  if (/^https?:\/\//i.test(text)) {
+    try {
+      const u = new URL(text);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+      if (!u.hostname) return null;
+      return `${u.protocol}//${u.host}/`;
+    } catch { return null; }
+  }
+  if (/^[a-z]+:/i.test(text) && !/^localhost:\d+$/i.test(text)) return null;
+  text = text.replace(/\/.*$/, '');
+  const m = /^([a-z0-9.-]+)(?::(\d{1,5}))?$/i.exec(text);
+  if (!m) return null;
+  const host = m[1], port = m[2] ? +m[2] : 47821;
+  if (port < 1 || port > 65535) return null;
+  const isIpv4 = /^(\d{1,3}\.){3}\d{1,3}$/.test(host) && host.split('.').every(n => +n <= 255);
+  const isLocalHost = /^localhost$/i.test(host) || /\.local$/i.test(host);
+  if (!isIpv4 && !isLocalHost) return null;
+  return `http://${host}:${port}/`;
+}
+
+async function submitPin(raw) {
+  const clean = String(raw || '').replace(/[\s-]+/g, '');
+  if (!/^\d{6}$/.test(clean)) {
+    setManualError('Vui lòng nhập đủ 6 chữ số hiện trên máy tính.');
+    return false;
+  }
+  setManualError('');
+  $('pinSubmit').disabled = true;
+  try {
+    const res = await fetch('/api/pair', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      body: JSON.stringify({ pin: clean }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.hash) {
+      $('pinInput').value = '';
+      connectWithHash(data.hash);
+      return true;
+    }
+    if (res.status === 429) {
+      setManualError(`Nhập sai quá nhiều lần. Vui lòng thử lại sau ${data.retry_after || 30} giây.`);
+    } else if (res.status === 403) {
+      setManualError('Mã 6 số không đúng. Hãy kiểm tra lại trên máy tính.');
+    } else {
+      setManualError('Không ghép nối được. Hãy kiểm tra lại mã 6 số.');
+    }
+    return false;
+  } catch {
+    setManualError('Không liên hệ được máy tính. Hãy kiểm tra SideView đang mở và cùng mạng Wi-Fi / LAN.');
+    return false;
+  } finally {
+    $('pinSubmit').disabled = false;
+  }
+}
+
+async function submitManualInput(raw) {
+  const text = String(raw || '').trim();
+  if (!text) {
+    setManualError('Hãy dán liên kết kết nối hoặc nhập địa chỉ IP máy tính.');
+    return false;
+  }
+  const hash = extractSideViewHash(text);
+  if (hash) {
+    $('manualInput').value = '';
+    connectWithHash(hash);
+    return true;
+  }
+  if (localPinAvailable && /^\d{3}[\s-]?\d{3}$/.test(text)) {
+    return submitPin(text);
+  }
+  const targetUrl = parseManualAddress(text);
+  if (targetUrl) {
+    setManualError('');
+    location.href = targetUrl;
+    return true;
+  }
+  setManualError('Liên kết hoặc địa chỉ IP chưa hợp lệ. Hãy sao chép liên kết từ SideView hoặc nhập IP dạng 192.168.1.x.');
+  return false;
+}
+
+async function probeLocalServer() {
+  if (location.protocol !== 'http:') return;
+  try {
+    const res = await fetch('/api/info', { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json().catch(() => null);
+    if (!data?.pin) return;
+    localPinAvailable = true;
+    $('pinForm').hidden = false;
+    $('manualSep').hidden = false;
+    if (!link && !connected) {
+      setManualOpen(true);
+      $('state').textContent = 'Nhập mã 6 số trên máy tính hoặc dán liên kết để kết nối.';
+      if (desktop) $('pinInput').focus();
+    }
+  } catch {}
 }
 
 async function openScanner() {
@@ -960,9 +1160,18 @@ $('modalPwaBtn').onclick = triggerPwaInstall;
 
 $('connect').onclick = () => { openSpeaker(); fillScreen(); retry = 0; connect().catch(fail); };
 $('scan').onclick = () => { openSpeaker(); openScanner(); };
+$('manualBtn').onclick = () => {
+  const next = $('manualCard').hidden;
+  setManualOpen(next);
+  if (next) (localPinAvailable ? $('pinInput') : $('manualInput')).focus();
+};
+$('pinForm').onsubmit = e => { e.preventDefault(); submitPin($('pinInput').value); };
+$('manualForm').onsubmit = e => { e.preventDefault(); submitManualInput($('manualInput').value); };
 $('closeScan').onclick = closeScanner;
 if (android) document.head.append(Object.assign(document.createElement('link'), { rel: 'manifest', href: 'app.webmanifest' }));
 if (isSecureContext) navigator.serviceWorker?.register('sw.js').catch(() => {});
+initDesktopMenu();
 link = readLink();
 addEventListener('hashchange', () => { link = readLink(); stop('Sẵn sàng kết nối.'); });
-status(link ? 'Sẵn sàng kết nối với máy tính.' : 'Quét mã QR trên máy tính để kết nối.');
+status(link ? 'Sẵn sàng kết nối với máy tính.' : 'Quét mã QR hoặc chọn Kết nối thủ công.');
+probeLocalServer();

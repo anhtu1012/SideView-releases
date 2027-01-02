@@ -19,13 +19,13 @@ const vi = {
   otherLanguage: { label: 'English', title: 'Read this page in English' },
   hero: {
     title: 'Màn\u00a0hình thứ\u00a0ba nằm\u00a0ngay trong\u00a0túi\u00a0bạn',
-    lead: 'SideView biến iPhone, iPad và điện thoại, máy tính bảng Android thành màn hình cho máy tính Windows. Mở rộng để có thêm chỗ, hoặc nhân đôi đúng màn hình bạn chọn, qua Wi-Fi, cáp USB hoặc ngay trên trình duyệt.',
-    both: 'Cài trên Windows; dùng ứng dụng trên Android để có đầy đủ tính năng, hoặc quét mã QR bằng trình duyệt trên iPhone, iPad và Android mà không cần cài app. Không cần tạo tài khoản.',
+    lead: 'SideView biến điện thoại, máy tính bảng (iPhone, iPad, Android) hoặc cả một chiếc laptop khác thành màn hình phụ cho máy tính Windows. Mở rộng để có thêm chỗ, hoặc nhân đôi đúng màn hình bạn chọn, qua Wi-Fi, cáp USB hoặc ngay trên trình duyệt.',
+    both: 'Cài trên Windows; dùng ứng dụng trên Android để có đầy đủ tính năng, hoặc kết nối ngay qua trình duyệt trên laptop khác, iPhone, iPad và Android bằng mã QR hoặc nhập mã 6 số thủ công. Không cần tạo tài khoản.',
   },
   download: {
     windows: { label: 'Tải cho Windows', needs: 'Windows 10/11, 64-bit' },
     android: { label: 'Tải cho Android', needs: 'Android 7.1 trở lên' },
-    web: { label: 'Mở bản Web (iPhone, iPad)', needs: 'Safari, Chrome · không cần cài app' },
+    web: { label: 'Mở bản Web (iPhone, iPad, Laptop)', needs: 'Safari, Chrome, Edge · QR hoặc mã 6 số' },
     yours: 'Hợp với máy này',
   },
   version: {
@@ -71,7 +71,7 @@ const vi = {
   more: {
     title: 'Dùng lâu mới thấy thích',
     items: [
-      ['Không cần cài app trên iPhone, iPad', 'Quét mã QR từ SideView trên Windows để kết nối ngay trong Safari hoặc Chrome — hỗ trợ 60 Hz, âm thanh nền, chế độ chuột, bút và clipboard hai chiều.'],
+      ['Không cần cài app trên iPhone, iPad & Laptop phụ', 'Quét mã QR hoặc kết nối thủ công bằng địa chỉ LAN + mã PIN 6 số (hoặc sao chép liên kết) ngay trong Safari, Chrome, Edge — hỗ trợ độ phân giải laptop tới 2560×1600, toàn màn hình, âm thanh nền, chế độ chuột, bút và clipboard hai chiều.'],
       ['Chiếu điện thoại lên máy tính', 'Xem màn hình điện thoại trong một cửa sổ riêng trên Windows, nghe âm thanh và điều khiển bằng chuột, bàn phím của máy tính.'],
       ['Nét và mượt', 'Hình đúng độ phân giải của thiết bị, tối đa 120 Hz, độ trễ thấp.'],
       ['Tự nối lại', 'Mất sóng, SideView tự nối lại trong 3 phút. Mạng chậm, SideView tự giảm chất lượng để hình không bị trễ dồn.'],
@@ -147,7 +147,7 @@ const vi = {
         'Kéo cửa sổ sang màn hình mới.',
       ],
       usb: 'Dùng cáp USB: bật **Gỡ lỗi USB** trong Tùy chọn nhà phát triển trên điện thoại, cắm cáp, rồi cho phép máy tính này.',
-      browser: 'Dùng trên iPhone, iPad hoặc không cần cài app: trong SideView trên Windows, bấm **Hiện mã QR** ở mục **Không cần cài app**, rồi dùng camera quét mã trên cùng mạng Wi-Fi.',
+      browser: 'Dùng trên laptop khác, iPhone, iPad hoặc không cần cài app: trong SideView trên Windows, bấm **Hiện mã QR / Kết nối thủ công** ở mục **Không cần cài app**, rồi quét mã QR bằng camera, nhập địa chỉ LAN + mã 6 số trên trình duyệt máy kia, hoặc sao chép liên kết kết nối.',
     },
     old: {
       title: 'Đang dùng SideView cũ hơn 0.2.24 trên điện thoại?',
@@ -186,13 +186,13 @@ const en: Content = {
   otherLanguage: { label: 'Tiếng Việt', title: 'Xem trang này bằng tiếng Việt' },
   hero: {
     title: 'Your third\u00a0screen is already in\u00a0your\u00a0pocket',
-    lead: 'SideView turns iPhones, iPads, and Android phones and tablets into screens for your Windows PC. Extend for more room, or duplicate exactly the monitor you choose, over Wi-Fi, a USB cable, or right in the browser.',
-    both: 'Install on Windows; add the Android app for the full set of features, or scan the QR code in the browser on iPhone, iPad or Android without installing an app. No account needed.',
+    lead: 'SideView turns iPhones, iPads, Android phones and tablets, or even a second laptop into an extra screen for your Windows PC. Extend for more room, or duplicate exactly the monitor you choose, over Wi-Fi, a USB cable, or right in the browser.',
+    both: 'Install on Windows; add the Android app for the full set of features, or connect in the browser on another laptop, iPhone, iPad or Android via QR code or manual 6-digit PIN. No account needed.',
   },
   download: {
     windows: { label: 'Download for Windows', needs: 'Windows 10/11, 64-bit' },
     android: { label: 'Download for Android', needs: 'Android 7.1 or newer' },
-    web: { label: 'Open Web App (iPhone, iPad)', needs: 'Safari, Chrome · no app needed' },
+    web: { label: 'Open Web App (iPhone, iPad, Laptop)', needs: 'Safari, Chrome, Edge · QR or 6-digit PIN' },
     yours: 'Fits this device',
   },
   version: {
@@ -238,7 +238,7 @@ const en: Content = {
   more: {
     title: 'The things you notice later',
     items: [
-      ['No app needed on iPhone & iPad', 'Scan the QR code in Windows SideView to connect right from Safari or Chrome — with 60 Hz video, background audio, trackpad mode, pen and two-way clipboard.'],
+      ['No app needed on iPhone, iPad & a second laptop', 'Scan the QR code or connect manually with a LAN address + 6-digit PIN (or copied link) in Safari, Chrome, or Edge — with auto laptop resolution up to 2560×1600, fullscreen, background audio, trackpad mode, pen and two-way clipboard.'],
       ['Show your phone on the PC', 'View your phone’s screen in a window on Windows, hear its audio, and control it with your PC’s mouse and keyboard.'],
       ['Sharp and smooth', 'The picture matches the device’s resolution, at up to 120 Hz, with low latency.'],
       ['Reconnects by itself', 'If the signal drops, SideView keeps trying for 3 minutes. On a slow network it lowers the picture quality so the picture does not fall behind.'],
@@ -314,7 +314,7 @@ const en: Content = {
         'Drag a window to the new screen.',
       ],
       usb: 'With a USB cable: turn on **USB debugging** in the phone’s Developer options, plug in the cable, then allow this computer.',
-      browser: 'On iPhone, iPad, or without installing an app: in Windows SideView, click **Show the QR code** under **Without an app**, then scan it with the camera on the same Wi-Fi network.',
+      browser: 'On another laptop, iPhone, iPad, or without installing an app: in Windows SideView, click **Show QR / Manual connect** under **Without an app**, then scan the QR code, enter the LAN address + 6-digit PIN in the other device’s browser, or copy the connection link.',
     },
     old: {
       title: 'Using SideView older than 0.2.24 on your phone?',
